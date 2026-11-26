@@ -28,8 +28,13 @@ void     tim3_start(void);
 void     tim3_stop(void);
 bool     tim3_wait(void);                 /* true = ABORT */
 
+// SysTick (ms-Zeitbasis, laeuft auch waehrend UART-Senden weiter)
+
+void     systick_init(void);              /* einmal in init_all() */
+uint32_t millis(void);                    /* ms seit Start, Ueberlauf nach 49 Tagen */
+
 // TIM4 OW
 
 void ow_delay_us(uint16_t us);
 void ow_timer_init(void);
-#endif
+#endif

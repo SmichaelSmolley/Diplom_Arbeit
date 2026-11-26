@@ -135,6 +135,7 @@ void init_all()
 	/* ---- 2. Timer ---- */
 	tim3_init();
 	ow_timer_init();
+	systick_init();             /* millis() fuer MSM-Stresszeiten */
 	
 	/* ---- 3. UART (RX-Interrupt erst ganz am Ende) ---- */
 	set_up_uart1();
@@ -213,4 +214,4 @@ int main()
 			MSM(&measure);
 		}
 	}
-}
+}

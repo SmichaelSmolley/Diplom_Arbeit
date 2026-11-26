@@ -275,7 +275,369 @@ void stress(Measure_Param *param)
 	LED_MEASURE = 0;
 }
 
+/* ===================================================================== */
+/*  MSM (Measure-Stress-Measure)                                          */
+/*  Ablauf siehe TODO_Firmware_MSM.md Punkt 13, Anleitung Kap. 5          */
+/* ===================================================================== */
+
+static uint64_t msm_tim_rest;            /* Rest bis zum naechsten Punkt [us] */
+
+/* naechster log. Zeitpunkt, gleiche Formel wie Python:
+   t(i+1) = t(i) + max(DT_MIN_US, (t(i) * LOG_Q24) >> 24) */
+static uint64_t msm_next_time(uint64_t t_us, uint32_t dt_min_us, uint32_t q24)
+{
+	uint64_t gap = (t_us * q24) >> 24;
+
+	if (gap < dt_min_us)
+		gap = dt_min_us;
+	return t_us + gap;
+}
+
+/* Anzahl Punkte von t_start bis t_stop (bricht bei n_max+1 ab) */
+static uint32_t msm_count_points(uint64_t t_start, uint64_t t_stop,
+                                 uint32_t dt_min, uint32_t q24, uint32_t n_max)
+{
+	uint32_t n = 0;
+	uint64_t t = t_start;
+
+	while (t <= t_stop && n <= n_max)
+	{
+		n++;
+		t = msm_next_time(t, dt_min, q24);
+	}
+	return n;
+}
+
+/* kleinstes q24, mit dem t_start..t_stop in n_max Punkte passt.
+   0 = linear (passt schon mit dt_min). Bisektion, ca. 24 Durchlaeufe,
+   wird waehrend des Stresses gerechnet. */
+static uint32_t msm_calc_q24(uint64_t t_start, uint64_t t_stop,
+                             uint32_t dt_min, uint32_t n_max)
+{
+	uint32_t lo = 0;
+	uint32_t hi = 1uL << 24;             /* q = 1.0 -> Abstand verdoppelt sich */
+	uint32_t mid;
+
+	if (msm_count_points(t_start, t_stop, dt_min, 0, n_max) <= n_max)
+		return 0;
+	while (hi - lo > 1u)
+	{
+		mid = lo + (hi - lo) / 2u;
+		if (msm_count_points(t_start, t_stop, dt_min, mid, n_max) <= n_max)
+			hi = mid;
+		else
+			lo = mid;
+	}
+	return hi;
+}
+
+/* TIM3: 1 Tick = 1 us, ARR pro Punkt neu laden (ARPE aus -> gilt sofort).
+   16 Bit: lange Abstaende in Stuecke zerlegen, nie ein winziges Reststueck */
+static void msm_tim_load(uint64_t us)
+{
+	uint32_t chunk;
+
+	if (us == 0u)
+		us = 1u;
+	if (us > 2u * 65536u)
+		chunk = 65536u;
+	else if (us > 65536u)
+		chunk = (uint32_t)(us / 2u);
+	else
+		chunk = (uint32_t)us;
+
+	TIM3->ARR    = (uint16_t)(chunk - 1u);
+	msm_tim_rest = us - chunk;
+}
+
+static void msm_tim_start(uint64_t first_us)       /* t = 0 */
+{
+	tim3_stop();
+	TIM3->CR1 &= (uint16_t)~TIM_CR1_ARPE;        /* neuer ARR gilt sofort */
+	TIM3->PSC  = (uint16_t)(SystemCoreClock / 1000000u - 1u);   /* 1 Tick = 1 us */
+	TIM3->ARR  = 0xFFFFu;
+	TIM3->EGR  = TIM_EGR_UG;                     /* PSC uebernehmen */
+	TIM3->SR   = 0;                              /* von UG gesetztes UIF loeschen */
+	msm_tim_load(first_us);
+	TIM3->CNT  = 0;
+	TIM3->CR1 |= TIM_CR1_CEN;
+}
+
+/* warten bis zum Soll-Zeitpunkt, true = ABORT */
+static bool msm_tim_wait(void)
+{
+	for (;;)
+	{
+		if (tim3_wait())                      /* UIF abwarten, true = ABORT */
+			return true;
+		if (msm_tim_rest == 0u)
+			return false;
+		msm_tim_load(msm_tim_rest);           /* naechstes Stueck */
+	}
+}
+
+/* Lesespannungen setzen.
+   aus dem Stress: zuerst Gate, dann Drain. Aus 0 V (Zyklus 0): Drain, dann Gate */
+static void msm_read_on(const Measure_Param *p, float vg, bool from_stress)
+{
+	if (from_stress)
+	{
+		AD5689_set_Voltage(vg,                AD5689_ADDR_DAC_A);   /* Gate  */
+		AD5689_set_Voltage(p->source2_voltage, AD5689_ADDR_DAC_B);  /* Drain */
+	}
+	else
+	{
+		AD5689_set_Voltage(p->source2_voltage, AD5689_ADDR_DAC_B);  /* Drain */
+		AD5689_set_Voltage(vg,                AD5689_ADDR_DAC_A);   /* Gate  */
+	}
+}
+
+/* ID-VG-Sweep ohne measure_prepare() und ohne Senden, Drain ist schon gesetzt.
+   Rueckgabe: gemessene Punkte (bei ABORT weniger) */
+static uint32_t idvg_sweep(const Measure_Param *p)
+{
+	uint32_t n, i;
+	float step, span;
+
+	step = p->source1_sweep_step;
+	if (step < 0.0f) step = -step;
+	span = p->source1_sweep_stop - p->source1_sweep_start;
+	if (span < 0.0f) span = -span;
+	if (step <= 0.0f)
+		n = 1;
+	else
+		n = (uint32_t)(span / step + 0.5f) + 1u;
+	if (n > BUF_MAX)
+		n = BUF_MAX;
+	if (p->source1_sweep_stop < p->source1_sweep_start)
+		step = -step;                             /* abwaerts sweepen */
+
+	for (i = 0; i < n; i++)
+	{
+		if (abort_requested)
+			break;
+		AD5689_set_Voltage(p->source1_sweep_start + (float)i * step, AD5689_ADDR_DAC_A);
+		wait_ms((int)(p->source1_sweep_time + 0.5f));   /* einschwingen */
+		buffer[i] = get_adc_average(p->sense_average);
+	}
+	return i;
+}
+
+/* Ende des Messfensters [us], begrenzt auf uint32 (Header) */
+static uint64_t msm_stop_us(uint32_t t_rec_ms)
+{
+	uint64_t t = (uint64_t)t_rec_ms * 1000u;
+
+	if (t > 0xFFFFFFFFuL)
+		t = 0xFFFFFFFFuL;
+	return t;
+}
+
+/* Recovery-Dauer eines Zyklus [ms] */
+static uint32_t msm_recovery_ms(const Measure_Param *p, uint32_t t_stress_ms)
+{
+	return p->msm_recovery_stress_time ? t_stress_ms : p->msm_recovery_time;
+}
+
+/* Messphase: Stress aus -> Lesespannung -> messen -> Buffer + Header.
+   Sendet NICHT (das passiert waehrend des naechsten Stresses).
+   Rueckgabe: true = ABORT */
+static bool msm_measure(const Measure_Param *p, Data_Header *hdr,
+                        uint32_t cycle, uint32_t t_stress_sum,
+                        uint32_t t_rec_ms, uint32_t q24,
+                        uint32_t dt_min, uint32_t n_max,
+                        uint16_t *late, uint16_t *clipped)
+{
+	uint32_t i = 0;
+	uint64_t t, next, t_start, t_stop;
+	bool aborted = false;
+	bool from_stress = (cycle > 0u);
+
+	memset(hdr, 0, sizeof(*hdr));             /* nicht benutzte Felder = 0 */
+	hdr->range       = (p->sense_range == SENSE_RANGE_100n) ? 0u : 1u;
+	hdr->avg         = p->sense_average;
+	hdr->cycle       = cycle;
+	hdr->t_stress_ms = t_stress_sum;
+
+	if (p->msm_meas_type == MSM_TRANSIENT)
+	{
+		t_start = (uint64_t)p->msm_meas_delay * 1000u;
+		t_stop  = (uint64_t)t_rec_ms * 1000u;
+		if (t_stop > 0xFFFFFFFFuL)            /* Header-Felder sind uint32 (71 min) */
+		{
+			t_stop = 0xFFFFFFFFuL;
+			(*clipped)++;
+		}
+		if (t_stop < t_start)
+			t_stop = t_start;                 /* mind. 1 Punkt */
+
+		msm_read_on(p, p->source1_voltage, from_stress);
+		msm_tim_start(t_start);               /* t = 0: Stress ist aus */
+		t = t_start;
+		while (i < n_max && t <= t_stop)
+		{
+			if (msm_tim_wait())              /* bis Zeitpunkt t */
+			{
+				aborted = true;
+				break;
+			}
+			next = msm_next_time(t, dt_min, q24);
+			msm_tim_load(next - t);           /* sofort naechsten Abstand laden */
+			buffer[i++] = get_adc_average(p->sense_average);
+			/* UIF schon gesetzt -> Messung dauerte laenger als der Abstand */
+			if (TIM3->SR & TIM_SR_UIF)
+				(*late)++;
+			t = next;
+		}
+		tim3_stop();
+
+		hdr->type       = DATA_MSM_TRANSIENT;
+		hdr->t_start_us = (uint32_t)t_start;
+		hdr->t_stop_us  = (uint32_t)t_stop;
+		hdr->dt_min_us  = dt_min;
+		hdr->log_q24    = q24;
+	}
+	else if (p->msm_meas_type == MSM_IDVG)
+	{
+		msm_read_on(p, p->source1_sweep_start, from_stress);
+		aborted = delay_ms_abortable(p->msm_meas_delay);
+		if (!aborted)
+			i = idvg_sweep(p);
+		if (abort_requested)
+			aborted = true;
+		hdr->type = DATA_MSM_IDVG;
+	}
+	else /* MSM_SPOT */
+	{
+		msm_read_on(p, p->source1_voltage, from_stress);
+		aborted = delay_ms_abortable(p->msm_meas_delay);
+		if (!aborted)
+			buffer[i++] = get_adc_average(p->sense_average);
+		hdr->type       = DATA_SPOT;
+		hdr->t_start_us = p->msm_meas_delay * 1000u;   /* = Mess-Verzoegerung */
+	}
+
+	hdr->n = i;                              /* bei ABORT weniger */
+	return aborted;
+}
+
 void MSM(Measure_Param *param)
 {
-	(void)param;
+	Data_Header hdr;
+	uint32_t k, t0, t_stress, sum_ms, t_rec, q24, n_max, dt_min;
+	uint16_t late = 0;
+	uint16_t over = 0;
+	uint16_t clipped = 0;
+	bool pending = false;
+	bool aborted = false;
+	bool transient_type;
+	float t_next;
+
+	param->sense_mode_msm = false;
+	transient_type = (param->msm_meas_type == MSM_TRANSIENT);
+
+	/* 0. Pruefen: TRANSIENT mit fester Recovery braucht recovery_time > 0 */
+	if (transient_type && !param->msm_recovery_stress_time && param->msm_recovery_time == 0u)
+	{
+		uart_put_string("ERR: MSM_RECOVERY_TIME = 0\r\n");
+	}
+	else if (measure_prepare(param))          /* nur EINMAL */
+	{
+		n_max = param->msm_max_points;
+		if (n_max == 0)       n_max = 1;
+		if (n_max > BUF_MAX)  n_max = BUF_MAX;
+		dt_min = param->transient_dt_us;      /* Mindestabstand, >= DT_MIN */
+		if (dt_min == 0)      dt_min = 1;
+
+		t_stress = param->msm_start_time;
+		sum_ms   = 0;
+		q24      = 0;
+
+		/* Referenzmessung vor dem ersten Stress (cycle 0, t_stress 0) */
+		if (param->msm_initial_measure)
+		{
+			t_rec = msm_recovery_ms(param, t_stress);
+			if (transient_type)
+				q24 = msm_calc_q24((uint64_t)param->msm_meas_delay * 1000u,
+				                   msm_stop_us(t_rec), dt_min, n_max);
+			aborted = msm_measure(param, &hdr, 0, 0, t_rec, q24, dt_min, n_max, &late, &clipped);
+			pending = true;
+		}
+
+		for (k = 1; k <= param->msm_cycles && !aborted; k++)
+		{
+			stress_on(param);
+			t0 = millis();                    /* Stress-Start */
+
+			/* waehrend des Stresses: vorigen Block senden, q24 rechnen */
+			if (pending)
+			{
+				send_measure_header(&hdr);
+				send_measure_buffer(&hdr, buffer);
+				pending = false;
+			}
+			t_rec = msm_recovery_ms(param, t_stress);
+			if (transient_type)
+				q24 = msm_calc_q24((uint64_t)param->msm_meas_delay * 1000u,
+				                   msm_stop_us(t_rec), dt_min, n_max);
+
+			if ((millis() - t0) > t_stress)   /* Senden dauerte laenger als Stress */
+				over++;
+
+			while ((millis() - t0) < t_stress)
+			{
+				if (abort_requested)
+				{
+					aborted = true;
+					break;
+				}
+			}
+			if (aborted)
+				break;
+
+			sum_ms += t_stress;
+			aborted = msm_measure(param, &hdr, k, sum_ms, t_rec, q24, dt_min, n_max, &late, &clipped);
+			pending = true;                   /* auch bei ABORT senden */
+
+			/* naechste Stresszeit: t_k = start * faktor^(k-1) */
+			t_next = (float)t_stress * (float)param->msm_time_factor + 0.5f;
+			if (t_next > 4.0e9f)
+				t_next = 4.0e9f;
+			t_stress = (uint32_t)t_next;
+		}
+
+		AD5689_set_Voltage(0.0f, AD5689_ADDR_DAC_A);   /* Gate zuerst */
+		AD5689_set_Voltage(0.0f, AD5689_ADDR_DAC_B);   /* dann Drain */
+
+		if (pending)
+		{
+			send_measure_header(&hdr);
+			send_measure_buffer(&hdr, buffer);
+		}
+		/* "#DONE": haengt send_measure_buffer() schon an jeden Block an */
+
+		if (late > 0)                         /* Hinweise erscheinen im Python-Log */
+		{
+			uart_put_string("WARN: dt_min zu kurz, Punkte zu spaet: ");
+			uart_put_u32(late);
+			uart_put_string("\r\n");
+		}
+		if (clipped > 0)
+		{
+			uart_put_string("WARN: Recovery > 71 min, gekuerzt in Zyklen: ");
+			uart_put_u32(clipped);
+			uart_put_string("\r\n");
+		}
+		if (over > 0)
+		{
+			uart_put_string("WARN: Senden laenger als Stress, Zyklen: ");
+			uart_put_u32(over);
+			uart_put_string("\r\n");
+		}
+	}
+
+	AD5689_set_Voltage(0.0f, AD5689_ADDR_DAC_A);   /* DUT spannungsfrei */
+	AD5689_set_Voltage(0.0f, AD5689_ADDR_DAC_B);
+	abort_requested = false;
+	LED_MEASURE = 0;
 }
