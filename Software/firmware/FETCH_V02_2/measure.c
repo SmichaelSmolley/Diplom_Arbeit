@@ -53,7 +53,7 @@ void IDVG(Measure_Param *param)
 		if (n > BUF_MAX)
 			n = BUF_MAX;
 		if (param->source1_sweep_stop < param->source1_sweep_start)
-			step = -step;                         /* abwärts sweepen */
+			step = -step;                         /* abwï¿½rts sweepen */
 
 		AD5689_set_Voltage(param->source2_voltage, AD5689_ADDR_DAC_B);   /* Drain fix */
 
@@ -107,7 +107,7 @@ void transient(Measure_Param *param)
 		{
 			if (i > 0)
 			{
-				/* UIF schon gesetzt -> letzte Messung dauerte länger als dt */
+				/* UIF schon gesetzt -> letzte Messung dauerte lï¿½nger als dt */
 				if(TIM3->SR & TIM_SR_UIF)
 					late++;
 				if(tim3_wait())          /* ABORT */
@@ -175,14 +175,14 @@ void wait_temp_equi(Measure_Param *param)
 	for(k = 0; k < TEMP_MAX_MEAS; k++)
 	{
 		t = get_temp(OW_ANALOG);
-		if (t > -100.0f)                          /* gültig (Fehlerwert ist -1000) */
+		if (t > -100.0f)                          /* gï¿½ltig (Fehlerwert ist -1000) */
 		{
 			buffer[i] = t;
 			i = (i + 1) % TEMP_WINDOW;
 			if (count < TEMP_WINDOW)
 				count++;
 			
-			sprintf(text, "#TEMP A=%.2f\r\n", (double)t);    /* Zwischenstand fürs Log */
+			sprintf(text, "#TEMP A=%.2f\r\n", (double)t);    /* Zwischenstand fï¿½rs Log */
 			uart_put_string(text);
 			
 		}
@@ -275,15 +275,9 @@ void stress(Measure_Param *param)
 	LED_MEASURE = 0;
 }
 
-/* ===================================================================== */
-/*  MSM (Measure-Stress-Measure)                                          */
-/*  Ablauf siehe TODO_Firmware_MSM.md Punkt 13, Anleitung Kap. 5          */
-/* ===================================================================== */
 
-static uint64_t msm_tim_rest;            /* Rest bis zum naechsten Punkt [us] */
+static uint64_t msm_tim_rest;           
 
-/* naechster log. Zeitpunkt, gleiche Formel wie Python:
-   t(i+1) = t(i) + max(DT_MIN_US, (t(i) * LOG_Q24) >> 24) */
 static uint64_t msm_next_time(uint64_t t_us, uint32_t dt_min_us, uint32_t q24)
 {
 	uint64_t gap = (t_us * q24) >> 24;
@@ -433,15 +427,13 @@ static uint64_t msm_stop_us(uint32_t t_rec_ms)
 	return t;
 }
 
-/* Recovery-Dauer eines Zyklus [ms] */
+
 static uint32_t msm_recovery_ms(const Measure_Param *p, uint32_t t_stress_ms)
 {
 	return p->msm_recovery_stress_time ? t_stress_ms : p->msm_recovery_time;
 }
 
-/* Messphase: Stress aus -> Lesespannung -> messen -> Buffer + Header.
-   Sendet NICHT (das passiert waehrend des naechsten Stresses).
-   Rueckgabe: true = ABORT */
+
 static bool msm_measure(const Measure_Param *p, Data_Header *hdr,
                         uint32_t cycle, uint32_t t_stress_sum,
                         uint32_t t_rec_ms, uint32_t q24,
@@ -536,7 +528,6 @@ void MSM(Measure_Param *param)
 	param->sense_mode_msm = false;
 	transient_type = (param->msm_meas_type == MSM_TRANSIENT);
 
-	/* 0. Pruefen: TRANSIENT mit fester Recovery braucht recovery_time > 0 */
 	if (transient_type && !param->msm_recovery_stress_time && param->msm_recovery_time == 0u)
 	{
 		uart_put_string("ERR: MSM_RECOVERY_TIME = 0\r\n");
