@@ -152,6 +152,25 @@ bool tim3_wait(void)
 	return false;
 }
 
+//==========SysTick==========
+
+static volatile uint32_t ms_ticks = 0;
+
+void SysTick_Handler(void)
+{
+	ms_ticks++;
+}
+
+void systick_init(void)
+{
+	SysTick_Config(SystemCoreClock / 1000u);   /* 1 ms */
+}
+
+uint32_t millis(void)
+{
+	return ms_ticks;              /* (millis() - t0) geht auch ueber den Ueberlauf */
+}
+
 //==========TIM4==========
 
 void ow_timer_init(void)                 /* einmal in init_all() */
@@ -167,4 +186,4 @@ void ow_delay_us(uint16_t us)
 {
 	uint16_t t0 = (uint16_t)TIM4->CNT;
 	while ((uint16_t)(TIM4->CNT - t0) < us) { }
-}
+}
