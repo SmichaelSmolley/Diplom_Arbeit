@@ -190,6 +190,8 @@ Seiten: Hu (Chenming-Hu_ch6-1.pdf) S. 235; Tselios (20.500.12708_195047.pdf) S. 
 
 quelle: Hu S. 235 Tu S.52
 
+zu Random Telegraph Noise kommt es wenn ein Defekt zufällig ladungsträger  
+
 **VORSCHLAG (Stichpunkte, selbst ausformulieren):**
 
 - Was ist RTN (Random Telegraph Noise)
