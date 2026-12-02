@@ -190,7 +190,9 @@ Seiten: Hu (Chenming-Hu_ch6-1.pdf) S. 235; Tselios (20.500.12708_195047.pdf) S. 
 
 quelle: Hu S. 235 Tu S.52
 
-zu Random Telegraph Noise kommt es wenn ein Defekt zufällig ladungsträger  
+zu Random Telegraph Noise kommt es wenn ein Defekt zufällig ladungsträger einfängt und wieder abgibt (vgl. Tselios S. 5). Da die änderung des ladungzustandes eines defekt eine änderung in der beweglichkeit verursacht spring aufgurnd der diskreten nivos zwischen zwie nivos hin und her, defekt leer oder besetzt, dies ähnelt einem Telegrafensignal (vgl. Hu S. 235; Tselios S. 52). Dieser wechsel der zustände trit auf wenn sich der defekt energetisch passend zum arbeitpunk liegt, dann wechselt er in vernünftiger messzeit den zustand, der Physikalische hintergrund ist in (vgl. Tselios S. 5, 52) nachzulesen.
+
+der Unterschid zu bti besetht darin das RTN ein gelichgewicht ist defekte wechseln dauernd hin und her, be BTI wird mittels stress aus dem gleichgewicht gebracuht und kerrt das zum gleichgewicht zurück (vgl. Tselios S. 5). für BTI und RTN sind die selben defekte verandwortlich (vgl. Tselios S. 5). 
 
 **VORSCHLAG (Stichpunkte, selbst ausformulieren):**
 
