@@ -190,37 +190,55 @@ Seiten: Hu (Chenming-Hu_ch6-1.pdf) S. 235; Tselios (20.500.12708_195047.pdf) S. 
 
 quelle: Hu S. 235 Tu S.52
 
-zu Random Telegraph Noise kommt es wenn ein Defekt zufällig ladungsträger einfängt und wieder abgibt (vgl. Tselios S. 5). Da die änderung des ladungzustandes eines defekt eine änderung in der beweglichkeit verursacht spring aufgurnd der diskreten nivos zwischen zwie nivos hin und her, defekt leer oder besetzt, dies ähnelt einem Telegrafensignal (vgl. Hu S. 235; Tselios S. 52). Dieser wechsel der zustände trit auf wenn sich der defekt energetisch passend zum arbeitpunk liegt, dann wechselt er in vernünftiger messzeit den zustand, der Physikalische hintergrund ist in (vgl. Tselios S. 5, 52) nachzulesen.
+zu Random Telegraph Noise kommt es wenn ein Defekt zufällig ladungsträger einfängt und wieder abgibt (vgl. Tselios S. 5). Da die änderung des ladungzustandes eines defekt eine änderung in der anazhl und beweglichkeit der Ladungsträgerverursacht spring der Kanalstrom aufgurnd der diskreten nivos zwischen zwie nivos hin und her, defekt leer oder besetzt, dies ähnelt einem Telegrafensignal (vgl. Hu S. 235; Tselios S. 52). Dieser wechsel der zustände trit auf wenn sich der defekt energetisch passend zum arbeitpunk liegt, dann wechselt er in vernünftiger messzeit den zustand, der Physikalische hintergrund ist bei Tselios (S. 5, 52) nachzulesen.
 
 der Unterschid zu bti besetht darin das RTN ein gelichgewicht ist defekte wechseln dauernd hin und her, be BTI wird mittels stress aus dem gleichgewicht gebracuht und kerrt das zum gleichgewicht zurück (vgl. Tselios S. 5). für BTI und RTN sind die selben defekte verandwortlich (vgl. Tselios S. 5). 
 
+Bei Großen Bauteilen wie dem BS170 sind viele defekte gelichzeitig aktiv, diere auswirkungn und signale üeberlagern sich(vgl. Tselios S. 52; Hu S. 235). Bei kleinen decives bei denen ein einzelner defekt dominiert kommt es zu einem lorenz spektrum, dieses ist flach bis zur grenfrequenz ab dieser mit einem Abfall mit F^-2, wenn viele defekte sich mit verschiedenen grenzfrquenzen überlagern ergibt sich ein 1/f Spektrum(vgl. Tselios S. 52, Abb. 6.7), genauere details zum Spektrum sind bei Tselios (S. 5, 52) nachzulesenn.
+
+Bei der untersuchung von kleinen device größen ist es möglich einzelne Defekte zuuntersuchen da beim recovern als auch beim RTN einzelne stufen messbar sind (vgl. Tselios S. 50–52; Waltl S. 243–244). jekleiner der Transistor desto größer ist die auswirkung der defekte(vgl. Tselios S. 5).
+
+In dieser Arbeit wird hauptsächlich der BS170 untersucuht beidiesem wird kein rtn mit einselkstufen erweartet sondern 1/f Rauschen, totzdem ist das messgerät für diskretes RNT ausgelegt um für spätere messungen auf wafer bauteilen Messungen anzustellen.
+
+**VERMERK: noch zu verbessern**
+
+- optional: im letzten Absatz Verweis, dass die Auflösung im Kapitel Messergebnisse/Verifikation gezeigt wird; handelsübliche Geräte nur ca. 5 nA bei 1 kHz (vgl. Waltl S. 247)
+
 **VORSCHLAG (Stichpunkte, selbst ausformulieren):**
 
-- Was ist RTN (Random Telegraph Noise)
-  - Ein Defekt fängt zufällig einen Ladungsträger ein und gibt ihn wieder ab (vgl. Tselios S. 5)
-  - Dadurch springt der Kanalstrom zwischen zwei Niveaus hin und her (Defekt leer oder besetzt), sieht aus wie ein Telegrafensignal (vgl. Hu S. 235; Tselios S. 52)
-  - Tritt auf, wenn der Defekt energetisch passend zum Arbeitspunkt liegt; dann wechselt er in vernünftiger Messzeit seinen Zustand (vgl. Tselios S. 5, 52) → Physik nur Verweis
-  - Ursache: Anzahl und Beweglichkeit der Ladungsträger im Kanal ändern sich, wenn der Defekt geladen ist (vgl. Hu S. 235)
-- Unterschied zu BTI
-  - RTN: Gleichgewicht, Defekte wechseln dauernd hin und her; BTI: System wurde durch Stress aus dem Gleichgewicht gebracht und kehrt zurück (vgl. Tselios S. 5)
-  - Gleiche Defekte verursachen beides (vgl. Tselios S. 5)
-- 1/f-Rauschen
-  - Großes Bauteil: viele Defekte gleichzeitig, ihre Signale überlagern sich (vgl. Tselios S. 52; Hu S. 235)
-  - Ein Defekt allein: Lorentz-Spektrum (flach, ab einer Grenzfrequenz Abfall mit f⁻²); viele Defekte mit verteilten Grenzfrequenzen ergeben zusammen 1/f (vgl. Tselios S. 52, Abb. 6.7) → Spektrum nur kurz, Details Verweis
-- Bedeutung nach Bauteilgröße
-  - Kleine Bauteile: diskrete Stufen sichtbar, einzelne Defekte untersuchbar (vgl. Tselios S. 52; Waltl S. 243–244)
-  - Je kleiner der Transistor, desto größer der Effekt (vgl. Tselios S. 5)
 - Messung (kurz, Verweis auf Messmethoden)
   - Gate-Spannung konstant, Strom gleichmäßig abgetastet, über Referenz-I_D(V_G) in V_th umgerechnet (vgl. Tselios S. 52)
-- Bezug zur Arbeit
-  - BS170 ist groß → kein RTN mit Einzelstufen, sondern 1/f-Rauschen erwartet
-  - Messgerät ist trotzdem für RTN ausgelegt (Transient-Messung; RTN-Histogramm und PSD sind in der Auswertesoftware als Optionen vorgesehen – prüfen, ob schon umgesetzt), für spätere kleinere Bauteile bzw. Messungen am Wafer
 
 ## Einzeldefekt-Spektroskopie
 
 Seiten: Tselios (20.500.12708_195047.pdf) S. 6–7; Waltl (ep4P4PrcGnjnrCY_us.pdf) S. 243–245
 
 quelle: tu S.7, Waltl S 243-245
+
+**VORSCHLAG (Stichpunkte, selbst ausformulieren):**
+
+- Was ist Einzeldefekt-Spektroskopie
+  - Messverfahren, das das Verhalten einzelner Defekte untersucht statt den Mittelwert vieler (vgl. Tselios S. 6)
+  - Wichtig, um zeitabhängige Variabilität und die Statistik der Defekte in kleinen Technologien zu beschreiben (vgl. Tselios S. 6)
+- Was man über einen einzelnen Defekt herausfindet (vgl. Tselios S. 7) → kurz aufzählen
+  - Einfang- und Emissionsverhalten (Zeitkonstanten)
+  - Energieniveau
+  - räumliche Lage → Rückschluss auf Herkunft und Vermeidung bei der Herstellung
+  - zeitliches Verhalten: Stabilität, Lebensdauer
+- Voraussetzung: kleine Bauteile
+  - Große Bauteile: Summe vieler Defekte → kontinuierliche V_th-Drift; kleine Bauteile: wenige Defekte, jeder als diskrete Stufe sichtbar (vgl. Waltl S. 243–244, Fig. 2)
+  - Einfluss eines Defekts nimmt umgekehrt zur Gate-Fläche zu (vgl. Waltl S. 244)
+  - Verweis auf Kapitel „RTN und 1/f Rauschen“ und „Measure-Stress-Measure“
+- Methoden (nur kurz, Rest Verweis)
+  - TDDS: Stress-/Recovery-Zyklen vielfach wiederholen, Stufen in der Recovery statistisch auswerten (vgl. Tselios S. 50–51; Waltl S. 248)
+  - RTN-Messung bei konstanter Gate-Spannung (Verweis auf Kapitel RTN)
+- Anforderungen an das Messgerät (Überleitung zu eurem Gerät)
+  - Stufen messen ist eine große Herausforderung für Auflösung und Rauschen (vgl. Waltl S. 244)
+  - Handelsübliche Messgeräte (SMUs) schaffen ca. 5 nA Auflösung → Einzeldefekte nur bei sehr kleinen Bauteilen messbar (vgl. Waltl S. 244, Fig. 3; S. 247)
+  - Höchste Auflösung mit eigens entwickelten Messgeräten (vgl. Waltl S. 244)
+  - → Begründung für das eigene Messgerät; Verweis auf Kapitel „Anforderungen an das Messgerät“
+- Bezug zur Arbeit
+  - BS170 ist zu groß für Einzeldefekte, Messgerät aber für spätere kleinere Bauteile bzw. Messungen am Wafer ausgelegt
 
 # Messmethoden
 
