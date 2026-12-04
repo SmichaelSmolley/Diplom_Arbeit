@@ -136,12 +136,13 @@ Seiten: Tselios (20.500.12708_195047.pdf) S. 11–18
 
 Quelle: Tu kp2
 
-Defekte in der struktur eines MOSfet besonders an der Grenzfläche zwishcen Oxid und Halbleiter als auch defekte im Oxid verursachen BTI, HCD und RTN (vgl. Tselios S. 11). BTI und HCD sind im Kapitel Degradation BTI HCD SILC Oxid-Durchbruch und RTN wird im kapitel RTN und 1/f Rauschen erleutert. Troz verbesserter Herstellungs methoden lassne sich die ensteheung bei der hestellung nicht vermeiden, defekte enstehen auch bei dem Betreib der Bauteile (vgl. Tselios S. 11). 
+Defekte in der Struktur eines Mosfet besonders an der Grenzfläche zwischen Oxid und Halbleiter als auch Defekte im Oxid verursachen BTI, HCD und RTN (vgl. Tselios S. 11). BTI und HCD sind im Kapitel Degradation BTI HCD SILC Oxid-Durchbruch und RTN wird im Kapitel RTN und 1/f Rauschen erleutert. Trotz verbesserter Herstellungsmethoden lassen sich die Enstehung bei der Herstellung nicht vermeiden, Defekte enstehen auch bei dem Betrieb der Bauteile (vgl. Tselios S. 11). 
 
 ### Grenzflächendefekte
 
-Diese defekte enstehen bei der HErstelung da  die strukturen von Halbleiter und Isolator nicht zusmamen passen, denn Si kristall strukturen verbinden sich nicht vollständig mit dem SiO2 Oxid Atomen (vgl. Tselios S. 11). Die offenen Verbindungen die enstehen bei einer teilwesien verbindung zwischen Si und SiO2 werden "dangiling bonds" genannt, diese befinden sich an der grenzfläche der beiden schichten (vgl. Tselios S. 12). Details zu den P\_b-Zentren sind bei Tselios (S. 12–13, Abb. 2.1) beschrieben.
-Bei der Hestellung werden dangling bonds die zwangsmäsig enstehen mittels Wasserstoff abgesätigt (passiviert), dadurch sinkt die Defekt dichte an der grenzfläche stark ab(vgl. Tselios S. 11–12). Durch Stress (z.b. HCD) kann diese Persivierung gelöst werden und es enstehen mehr aktive grenzflächen defekte(vgl. Tselios S. 12). Die wirkung von geldanen gerenzflächen defekten ist das durch sie das Oberflächenpotential gestört wird, sie senken die Beweglichkeit der ladungsträger, und führen zu langzeit degradation(vgl. Tselios S. 12).
+Diese Defekte enstehen bei der Herstellung, da die Strukturen von Halbleiter und Isolator nicht zusammen passen, denn 
+Si-Kristallstrukturen verbinden sich nicht vollständig mit dem SiO2 Oxid Atomen (vgl. Tselios S. 11). Die offenen Verbindungen, die bei einer teilweisen Verbindung zwischen Si und SiO2 enstehen, werden "dangiling bonds" genannt, diese befinden sich an der Grenzfläche der beiden Schichten (vgl. Tselios S. 12). Details zu den P\_b-Zentren sind bei Tselios (S. 12–13, Abb. 2.1) beschrieben.
+Bei der Hestellung werden dangling bonds die zwangsmäßig enstehen mittels Wasserstoff abgesätigt (passiviert), dadurch sinkt die Defektdichte an der Grenzfläche stark ab(vgl. Tselios S. 11–12). Durch Stress (z.b. HCD) kann diese Persivierung gelöst werden und es enstehen mehr aktive grenzflächen defekte(vgl. Tselios S. 12). Die Wirkung von geladenen Grenzflächen defekten ist, das durch sie das Oberflächenpotential gestört wird, sie senken die Beweglichkeit der Ladungsträger, und führen zu langzeit Degradation(vgl. Tselios S. 12).
 
 ### Oxiddefekte
 
@@ -149,7 +150,7 @@ Diese Defekte sitzen direkt im Oxid und estehen beim Wachstum, durch verunreinug
 
 Welche Defekte im SiO₂ konkret dafür verantwortlich sind, vor allem wasserstoffhaltige Defekte wie die Wasserstoffbrücke und das Hydroxyl-E′-Zentrum, ist bei Tselios (S. 14–15, Abb. 2.2 und 2.3) beschrieben. Defekte in anderen Oxidmaterialien wie SiON und HfO₂ werden in dieser Arbeit nicht behandelt, sie sind bei Tselios (S. 15–17) beschrieben.
 
-Im bezug zu dieser Arbeit ist die größe der Bauteile relevant, bei kleineren device größen ahben einzel defekte einen größeren einfluss, damit sind bei der recovery die einzelstufen (einzele defekt aktivitäten) sichtbar, bei größeren devices wie der BS170 sind einzeldefecte nicht sichtbar nur noch der Mittelwert vieler Defekte, eher kein stufen weises verhalten eher ein kontinuirliches ändern von delta V_th. (vgl. Tselios S. 13–14, 52)
+Im bezug zu dieser Arbeit ist die größe der Bauteile relevant, bei kleineren device Größen haben Einzeldefekte einen größeren Einfluss, damit sind bei der Recovery die Einzelstufen (einzelne Defekt-aktivitäten) sichtbar, bei größeren devices wie der BS170 sind Einzeldefekte nicht sichtbar nur noch der Mittelwert vieler Defekte, eher kein stufenweises Verhalten sondern eher ein kontinuirliches ändern von delta V_th. (vgl. Tselios S. 13–14, 52)
 Wie es zum umladen von Defekten kommt wird in dieser Arbeit nicht erklärt, für weitere inforamtionen einen Verweis auf Tselios Kap. 3(S.19-28).
 
 ## Degradation BTI HCD SILC Oxid-Durchbruch
@@ -296,7 +297,7 @@ Seiten: Tselios (20.500.12708_195047.pdf) S. 53–54
 
 Quelle: Tu S. 53-54, Wathl
 
-Die zwei mesmethoden für die ermittelung von Delta v_th kann über eine Konstante gatespannung gesehen, bei der der strom vermessen wird und in eine spannung umgewandelt wird, anere methode ist mittels einer regelung entweder analog oder digital ein konstanter Drainstrom eingestellt wird und die resultirende V_G vermessen wird. (vgl. Tselios S. 46, 53–54).
+Die zwei Messmethoden für die ermittelung von Delta v_th kann über eine Konstante gatespannung gesehen, bei der der strom vermessen wird und in eine spannung umgewandelt wird, anere methode ist mittels einer regelung entweder analog oder digital ein konstanter Drainstrom eingestellt wird und die resultirende V_G vermessen wird. (vgl. Tselios S. 46, 53–54).
 Vorteile der methode mit der Konstanten V_G ist die einfachkeit und stabilität des systems, allerdings muss die umrechnung von einem delta I_S zu einem delta V_th aus einer referenz messung berechnet werden (vgl. Tselios S. 53). da bei dieser methode von einer prarlellen verschiebung der kennlinen ausgegangen wird können fehler durch eine änderung der Steilheit g_m entstehen als auch in dem SUbthreshold swing entstehen, laut Tselios (S. 53) halten sich idese Feheler allerding gering.
 Bei der Methode mit Konstantem strom wird die änderung der steilheit g_m und von den Kennlinenformen automatisch berücksichtigt, es ist weiters keine nach berechnung der daten notwendig. (vgl. Tselios S. 54).
 Allerdings wird für den Regelkreis wenn dieser Anlalog aufgebaut wird zusätzliche bauteile benötigt um die stabilität zu ehröhen (vgl. Tselios S. 49). der in dieser Arbeit verwendete Mikrocontroller STM32F103 (Cortex-M3) hat keine FPU eingebaut, es wurde angenommen das er aus diesem grund nicht leistungs stag ist um die Kommunikation zwishcen ADC, DAC und einen digital regler zu berechnen, deswegen wird von einem digital regler abgesehen. Aus diesen Gründen wurde der konstant spannungs anatz verwendet, und delta v_th wird nachträglich bei der auwertung berechnet aus einer referenz messung, genauere aufgleiderung wie diese bestimmt wird ist im Kapitel Delta Vth nachzulesen.
