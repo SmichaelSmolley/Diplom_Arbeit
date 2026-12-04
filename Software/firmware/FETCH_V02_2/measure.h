@@ -9,10 +9,10 @@
 
 #include "COMMAND_DECODE.h"
 
-void transient(Measure_Param *param);
-void IDVG(Measure_Param *param);
-void stress(Measure_Param *param);
-void wait_temp_equi(Measure_Param *param);
-void MSM(Measure_Param *param);
+void transient(Measure_Param *param); //Transient Messung
+void IDVG(Measure_Param *param); // IDVG Messung
+void stress(Measure_Param *param); // Stressen Messung
+void wait_temp_equi(Measure_Param *param); // Temp Messung
+void MSM(Measure_Param *param); //Measure-Stress-Measure
 
 #endif	

@@ -6,13 +6,14 @@
  *  TIM3:        Zeitbasis fuer Transienten / Stress / MSM
  *
  *  Messarten: IDVG ... Zeile 52
-  			   transient ... Zeile 111
-    		   wait_temp_equi ... Zeile 198
-			   stress ... Zeile 288
-			   MSM ... Zeile 339
+							 transient ... Zeile 111
+							 wait_temp_equi ... Zeile 198
+			         stress ... Zeile 288
+							 MSM ... Zeile 339
  *  Alle Messungen schreiben in buffer[] und senden danach Header + Daten.
  *  Am Ende jeder Messung: DUT spannungsfrei, abort_requested = false, LED aus.
  * ===================================================================== */
+ 
 #include <stdint.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -623,7 +624,7 @@ void MSM(Measure_Param *param)
 	/* Transient braucht eine Recovery-Zeit > 0 */
 	if (transient_type && !param->msm_recovery_stress_time && param->msm_recovery_time == 0u)
 	{
-		uart_put_string("ERR: MSM_RECOVERY_TIME = 0\r\n");
+		uart_put_string("ERROR: MSM_RECOVERY_TIME = 0\r\n");
 	}
 	else if (measure_prepare(param))         
 	{
@@ -710,19 +711,19 @@ void MSM(Measure_Param *param)
 		/* gesammelte Warnungen ausgeben */
 		if (late > 0)                       
 		{
-			uart_put_string("WARN: dt_min zu kurz, Punkte zu spaet: ");
+			uart_put_string("WARNING: dt_min zu kurz, Punkte zu spaet: ");
 			uart_put_u32(late);
 			uart_put_string("\r\n");
 		}
 		if (clipped > 0)
 		{
-			uart_put_string("WARN: Recovery > 71 min, gekuerzt in Zyklen: ");
+			uart_put_string("WARNING: Recovery > 71 min, gekuerzt in Zyklen: ");
 			uart_put_u32(clipped);
 			uart_put_string("\r\n");
 		}
 		if (over > 0)
 		{
-			uart_put_string("WARN: Senden laenger als Stress, Zyklen: ");
+			uart_put_string("WARNING: Senden laenger als Stress, Zyklen: ");
 			uart_put_u32(over);
 			uart_put_string("\r\n");
 		}
