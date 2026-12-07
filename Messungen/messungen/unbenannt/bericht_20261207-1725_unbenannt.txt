@@ -1,0 +1,27 @@
+================================
+       MESSBERICHT FETCH        
+Erstellt: 07.12.2026 17:25
+Device: unbenannt
+Kurven: 1
+================================
+KURVE 1
+Datei: tr_unbenannt_I100n_VG0V1_
+  20261207-1715.h5
+Device: unbenannt
+Messart: TRANSIENT
+Start: 2026-12-07 17:15:10
+Punkte: 5000
+Bereich: 100 nA
+Mittelungen: 1
+V_D: 0.1 V
+V_G: 0.1 V
+Abtastung: 20 ms (50 Hz)
+
+I Mittel: 665.5 nA
+I Streuung: 20.69 nA
+I min: 621.4 nA
+I max: 695 nA
+--------------------------------
+AUSWERTUNG
+Filter: 50-Hz-Notch, Median
+================================

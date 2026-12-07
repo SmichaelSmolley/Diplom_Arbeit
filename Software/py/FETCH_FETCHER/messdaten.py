@@ -20,18 +20,31 @@ TYPES = ("IDVG", "TRANSIENT", "SPOT", "MSM_IDVG", "MSM_TRANSIENT")
 # ---------------------------------------------------------------------------
 # Rohwert -> Strom   (VORLÄUFIG, mit Referenzstrom prüfen!)
 #   U_ADC = raw · VREF / 65536                      (ADS8866, unipolar)
-#   U_ADC = I · Rf · STAGE_GAIN   ->  I = U_ADC / (Rf · STAGE_GAIN)
+#   U_ADC = U_OFFSET + I · Rf · STAGE_GAIN
+#       ->  I = (U_ADC − U_OFFSET) / (Rf · STAGE_GAIN)
+#   Offset der Stufe nach dem TIA (U22, Schaltplan TIA):
+#       +IN = ref_2V5 · R20 / (R37 + R19 + R20) = 2,5 V · 1k / 50k = 50 mV
+#       U_OFFSET = 50 mV · (1 + R22/R23) = 50 mV · (1 + 10k/30k) = 66,7 mV
 #   Werte aus firmware/FETCH_V02_2/ADS8866.c (VREF, RF_100N, RF_10U, STAGE_GAIN)
 # ---------------------------------------------------------------------------
 VREF = 2.5
 STAGE_GAIN = 10.0 / 30.0
 RF = {0: 10.0e6, 1: 100.0e3}          # RANGE 0 = 100 nA, 1 = 10 µA
+U_PLUS = 2.5 * 1.0e3 / (9.0e3 + 40.0e3 + 1.0e3)    # 50 mV an +IN von U22
+U_OFFSET = U_PLUS * (1.0 + STAGE_GAIN)             # 66,7 mV am ADC bei I = 0
+RAW_OFFSET = U_OFFSET / VREF * 65536.0             # ≈ 1747,6 Rohwert bei I = 0
 
 
 def raw_to_current(raw, sense_range):
     """Liste Rohwerte -> Liste Ströme in A."""
     k = VREF / 65536.0 / (RF[int(sense_range)] * STAGE_GAIN)
-    return [r * k for r in raw]
+    return [(r - RAW_OFFSET) * k for r in raw]
+
+
+def current_to_raw(current, sense_range):
+    """Strom in A -> Rohwert (float, ungerundet). Umkehrung von raw_to_current."""
+    k = VREF / 65536.0 / (RF[int(sense_range)] * STAGE_GAIN)
+    return current / k + RAW_OFFSET
 
 
 # ---------------------------------------------------------------------------
@@ -211,10 +224,51 @@ def save_block(path, hdr, raw, ctx):
         a["run_id"] = ctx.get("run_id", "")
         a["start"] = ctx.get("start", datetime.now()).isoformat(timespec="seconds")
         a["saved"] = datetime.now().isoformat(timespec="seconds")
-        a["raw_to_current"] = f"I = raw*{VREF}/65536/(Rf*{STAGE_GAIN:.6g}), Rf={RF}"
+        a["raw_to_current"] = (f"I = (raw - {RAW_OFFSET:.1f})*{VREF}/65536/(Rf*{STAGE_GAIN:.6g}), "
+                                f"U_OFFSET={U_OFFSET*1e3:.2f} mV, Rf={RF}")
         for name, value in params.items():
             a[f"param_{name}"] = str(value)
+    save_json(path.with_suffix(".json"), path)
     return path
+
+
+def save_json(json_path, h5_path):
+    """Dieselbe Messung zusätzlich als .json (lesbar ohne h5py, z. B. Excel/Matlab/Browser).
+
+    Inhalt: alle Attribute der .h5 + Arrays x, current (A), raw."""
+    import json
+    d = load_file(h5_path)
+    attrs = {k: v for k, v in d["attrs"].items() if not k.startswith("param_")}
+    out = {
+        "format": "FETCH-1-json",
+        "quelle": Path(h5_path).name,
+        "attrs": attrs,
+        "params": d["params"],
+        "x": {"name": d["x_name"], "unit": d["x_unit"], "values": d["x"]},
+        "current": {"unit": "A", "values": d["current"]},
+        "raw": d["raw"],
+    }
+    Path(json_path).write_text(json.dumps(out, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    return Path(json_path)
+
+
+def write_settings(h5_path, settings):
+    """Auswerte-Einstellungen als Attribut 'auswertung' (JSON-Text) in .h5 und .json ablegen.
+    Die Messdaten selbst bleiben unverändert."""
+    import json
+    h5py = _h5py()
+    text = json.dumps(settings, ensure_ascii=False, default=str)
+    with h5py.File(h5_path, "a") as f:
+        f.attrs["auswertung"] = text
+        f.attrs["auswertung_zeit"] = datetime.now().isoformat(timespec="seconds")
+    jp = Path(h5_path).with_suffix(".json")
+    if jp.exists():
+        try:
+            data = json.loads(jp.read_text(encoding="utf-8"))
+            data["auswertung"] = settings
+            jp.write_text(json.dumps(data, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+        except (OSError, ValueError):
+            pass
 
 
 def load_file(path):
@@ -390,11 +444,100 @@ def compare_text(meas, ref, i_krit):
 RANGE_TEXT = {0: "100 nA", 1: "10 µA"}
 
 
-def view_single(path, overlay_run, i_krit):
+def fit_subthreshold(vg, current, i_krit, vg_min=None, vg_max=None):
+    """Regressionsgerade im Subthreshold-Bereich: log10|I| = a + b·V_G.
+
+    Subthreshold Swing SS = 1/b (Gate-Spannung pro Dekade Strom), siehe Hu S. 263–265.
+    Fit-Bereich: vg_min … vg_max (V); ohne Angabe automatisch alle Punkte mit
+    i_krit/100 <= |I| <= i_krit (zwei Dekaden unter dem Vth-Kriterium).
+    Rückgabe dict: ok, msg, ss_mV, r2, n, vg_lo, vg_hi, x, y (Fitgerade, y in nA)
+    """
+    res = {"ok": False, "msg": "", "ss_mV": None, "r2": None, "n": 0,
+           "vg_lo": None, "vg_hi": None, "x": [], "y": []}
+    pts = sorted((v, abs(i)) for v, i in zip(vg, current) if abs(i) > 0)
+    if vg_min is not None or vg_max is not None:
+        lo = vg_min if vg_min is not None else -math.inf
+        hi = vg_max if vg_max is not None else math.inf
+        sel = [(v, i) for v, i in pts if lo <= v <= hi]
+        auto = False
+    else:
+        sel = [(v, i) for v, i in pts if i_krit / 100 <= i <= i_krit]
+        auto = True
+    if len(sel) < 3:
+        res["msg"] = ("Zu wenige Punkte für den Fit"
+                      + (f" (automatisch: {i_krit/100*1e9:g}–{i_krit*1e9:g} nA)" if auto else "")
+                      + " – V_G-Bereich angeben.")
+        return res
+    xs = [v for v, _ in sel]
+    ys = [math.log10(i) for _, i in sel]
+    n = len(xs)
+    mx, my = sum(xs) / n, sum(ys) / n
+    sxx = sum((x - mx) ** 2 for x in xs)
+    if sxx == 0:
+        res["msg"] = "Fit-Bereich enthält nur eine Gate-Spannung."
+        return res
+    b = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
+    a = my - b * mx
+    if b <= 0:
+        res["msg"] = "Strom steigt im Fit-Bereich nicht mit V_G – kein Subthreshold-Bereich."
+        return res
+    ss_tot = sum((y - my) ** 2 for y in ys)
+    ss_res = sum((y - (a + b * x)) ** 2 for x, y in zip(xs, ys))
+    res.update(ok=True, ss_mV=1000.0 / b, r2=(1 - ss_res / ss_tot) if ss_tot else 1.0, n=n,
+               vg_lo=xs[0], vg_hi=xs[-1],
+               x=[xs[0], xs[-1]], y=[10 ** (a + b * xs[0]) * 1e9, 10 ** (a + b * xs[-1]) * 1e9],
+               msg=("automatisch" if auto else "manuell"))
+    return res
+
+
+TRANSIENT_TYPES = ("TRANSIENT", "MSM_TRANSIENT", "SPOT")
+
+
+def ref_level(ref_path, vg, vd=None):
+    """Strom der Referenz-ID(VG)-Kennlinie bei der Gate-Spannung vg.
+
+    Zwischen zwei Messpunkten wird in log|I| linear interpoliert (wie bei Vth).
+    Rückgabe dict: i (A oder None), vg, name, warnings
+    """
+    res = {"i": None, "vg": vg, "name": Path(ref_path).name, "warnings": []}
+    d = load_file(ref_path)
+    typ = d["attrs"].get("TYPE", "?")
+    if typ not in ("IDVG", "MSM_IDVG"):
+        res["warnings"].append(f"Referenz ist keine ID-VG-Kennlinie ({typ}).")
+        return res
+    pts = sorted((v, abs(i)) for v, i in zip(d["x"], d["current"]))
+    if not pts or vg < pts[0][0] or vg > pts[-1][0]:
+        res["warnings"].append(f"V_G = {vg:g} V liegt außerhalb der Referenz-Kennlinie.")
+        return res
+    for (v1, i1), (v2, i2) in zip(pts, pts[1:]):
+        if v1 <= vg <= v2:
+            if v2 == v1:
+                res["i"] = i1
+            elif i1 > 0 and i2 > 0:
+                frac = (vg - v1) / (v2 - v1)
+                res["i"] = math.exp(math.log(i1) + frac * (math.log(i2) - math.log(i1)))
+            else:                                   # Rauschen um 0: linear
+                res["i"] = i1 + (vg - v1) / (v2 - v1) * (i2 - i1)
+            break
+    if len(pts) == 1 and pts[0][0] == vg:
+        res["i"] = pts[0][1]
+    vd_ref = d["params"].get("SOURce2_VOLTage")
+    if vd is not None and vd_ref is not None:
+        try:
+            if abs(float(vd) - float(vd_ref)) > 1e-6:
+                res["warnings"].append(f"V_D unterschiedlich: Messung {vd} V, Referenz {vd_ref} V.")
+        except ValueError:
+            pass
+    return res
+
+
+
+def view_single(path, overlay_run, i_krit, ref_path=None, ss_fit=None):
     """Kurven einer Datei bzw. des ganzen Laufs.
 
     Rückgabe dict: title, xlabel, xlog, ylabel, series=[{label, x, y}] (y in nA),
-                   vth (V oder None), i_krit_nA, info (Text)
+                   vth (V oder None), i_krit_nA, ref_nA (Ausgangszustand aus der
+                   Referenz-ID(VG) bei der Lese-Gate-Spannung, nur Transient/SPOT), info
     """
     d = load_file(path)
     a, params = d["attrs"], d["params"]
@@ -402,7 +545,7 @@ def view_single(path, overlay_run, i_krit):
     files = find_run(path) if overlay_run else [Path(path)]
     idvg = typ in ("IDVG", "MSM_IDVG")
     out = {"title": Path(path).name, "series": [], "vth": None, "i_krit_nA": None,
-           "ylabel": "|I_D| (nA)", "xlog": False}
+           "ref_nA": None, "ss_text": None, "ylabel": "|I_D| (nA)", "xlog": False}
 
     if typ == "SPOT" and len(files) > 1:
         # SPOT-Lauf: ein Punkt pro Zyklus -> I über gesamte Stresszeit
@@ -430,6 +573,34 @@ def view_single(path, overlay_run, i_krit):
     if idvg and not overlay_run:
         out["vth"] = vth_constant_current(d["x"], d["current"], i_krit)
         out["i_krit_nA"] = i_krit * 1e9
+        if ss_fit and ss_fit.get("on"):
+            f = fit_subthreshold(d["x"], d["current"], i_krit,
+                                 ss_fit.get("vmin"), ss_fit.get("vmax"))
+            if f["ok"]:
+                out["series"].append({"label": f"Fit SS = {f['ss_mV']:.1f} mV/dec",
+                                      "x": f["x"], "y": f["y"], "marker": "", "fit": True})
+                out["ss_text"] = (f"SS = {f['ss_mV']:.1f} mV/dec  (Fit {f['msg']}, V_G "
+                                  f"{f['vg_lo']:.3g}–{f['vg_hi']:.3g} V, n = {f['n']}, "
+                                  f"R² = {f['r2']:.4f})")
+            else:
+                out["ss_text"] = f"SS: kein Fit – {f['msg']}"
+
+    ref_text = None
+    if ref_path is not None and typ in TRANSIENT_TYPES:
+        try:
+            vg_read = float(params["SOURce1_VOLTage"])
+        except (KeyError, ValueError):
+            ref_text = "Ref.: Lese-Gate-Spannung der Messung unbekannt"
+        else:
+            r = ref_level(ref_path, vg_read, params.get("SOURce2_VOLTage"))
+            if r["i"] is not None:
+                out["ref_nA"] = r["i"] * 1e9
+                ref_text = (f"Ausgangszustand (Ref.) bei V_G = {vg_read:g} V: "
+                            f"{r['i']*1e9:.3g} nA aus {r['name']}")
+            else:
+                ref_text = f"Ref.: kein Wert ({r['name']})"
+            if r["warnings"]:
+                ref_text += "  ⚠ " + " ".join(r["warnings"])
 
     rng = int(params.get("SENSE_RANGE", a.get("RANGE", 0)))
     parts = [typ, f"Device {a.get('device') or '–'}", f"N = {a.get('N')}",
@@ -450,6 +621,10 @@ def view_single(path, overlay_run, i_krit):
         parts.append(f"{len(files)} Dateien im Lauf")
     parts.append(f"gestartet {a.get('start', '–')}")
     out["info"] = "  ·  ".join(parts)
+    if out["ss_text"]:
+        out["info"] += "\n" + out["ss_text"]
+    if ref_text:
+        out["info"] += "\n" + ref_text
     return out
 
 
@@ -466,10 +641,10 @@ def view_compare(meas, ref):
             "ylabel": "ΔVth (mV)", "series": series, "vth": None, "i_krit_nA": None}
 
 
-def view_multi(paths, overlay_run, i_krit):
+def view_multi(paths, overlay_run, i_krit, ref_path=None):
     """Mehrere ausgewählte Dateien überlagern. Dateien mit anderer x-Achse als die
     erste werden übersprungen (z. B. ID-VG und Transient gemischt)."""
-    first = view_single(paths[0], overlay_run, i_krit)
+    first = view_single(paths[0], overlay_run, i_krit, ref_path)
     out = dict(first, series=[], vth=None, i_krit_nA=None,
                title=f"{len(paths)} Dateien überlagert")
     skipped = []
@@ -483,6 +658,8 @@ def view_multi(paths, overlay_run, i_krit):
             label = s["label"] if s["label"] == stem else f"{stem} {s['label']}"
             out["series"].append(dict(s, label=label))
     out["info"] = f"{len(paths) - len(skipped)} Dateien überlagert"
+    if first.get("ref_nA") is not None:
+        out["info"] += "  ·  " + first["info"].split("\n")[-1]
     if skipped:
         out["info"] += f"  ·  übersprungen (andere x-Achse): {', '.join(skipped)}"
     return out

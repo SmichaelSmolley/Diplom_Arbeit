@@ -40,7 +40,6 @@ def make_run(device, a_mv, start, seed):
     rnd = random.Random(seed)
     params = messdaten.commands_to_params(COMMANDS)
     vg = messdaten.gate_axis(params, 81)
-    amp_per_raw = messdaten.raw_to_current([1], 0)[0]       # A pro Rohwert-LSB
     ctx = {"tab": "MSM", "device": device, "start": start, "params": params,
            "run_id": f"{start:%Y%m%d-%H%M%S}_{device}"}
 
@@ -51,7 +50,7 @@ def make_run(device, a_mv, start, seed):
         raw = []
         for v in vg:
             i = 50e-9 * math.exp((v - vth) / N_UT) * (1 + rnd.gauss(0, 0.01))
-            raw.append(max(0, min(65535, round(i / amp_per_raw + rnd.gauss(0, 3)))))
+            raw.append(max(0, min(65535, round(messdaten.current_to_raw(i, 0) + rnd.gauss(0, 3)))))
         hdr = {"TYPE": "MSM_IDVG", "N": len(raw), "RANGE": 0, "AVG": 100, "DT_US": 0,
                "DT_MIN_US": 0, "LOG_Q24": 0, "T_START_US": 1000, "T_STOP_US": 0,
                "CYCLE": cycle, "T_STRESS_MS": t_total_ms}
@@ -90,7 +89,6 @@ def log_q24(t_start_us, t_stop_us, n_max):
 def make_transient_run(device, a_mv, start, seed):
     rnd = random.Random(seed)
     params = messdaten.commands_to_params(TRANSIENT_COMMANDS)
-    amp_per_raw = messdaten.raw_to_current([1], 0)[0]
     ctx = {"tab": "MSM", "device": device, "start": start, "params": params,
            "run_id": f"{start:%Y%m%d-%H%M%S}_{device}"}
 
@@ -121,7 +119,7 @@ def make_transient_run(device, a_mv, start, seed):
             relax = 1.0 if cycle == 0 else 1 / (1 + RELAX_B * (t_us / 1000 / stress_ms) ** RELAX_BETA)
             vth = VTH0 + dvth_stress * relax + (1.5e-3 if trap else 0.0)   # RTN ≈ 1,5 mV
             i = 50e-9 * math.exp((READ_VG - vth) / N_UT) * (1 + rnd.gauss(0, 0.004))
-            raw.append(max(0, min(65535, round(i / amp_per_raw + rnd.gauss(0, 3)))))
+            raw.append(max(0, min(65535, round(messdaten.current_to_raw(i, 0) + rnd.gauss(0, 3)))))
 
         hdr = {"TYPE": "MSM_TRANSIENT", "N": len(raw), "RANGE": 0, "AVG": 100, "DT_US": 0,
                "DT_MIN_US": DT_MIN_US, "LOG_Q24": q24, "T_START_US": t_start,
@@ -146,7 +144,6 @@ def make_linear_transient(device, start, seed):
     params = messdaten.commands_to_params([
         "SENSE_RANGE= 0", "SENSE_AUTORANGE= OFF", "SENSE_MODE_AVERAGE= 100", "SENSE_MODE_GND= OFF",
         f"SOURce1_VOLTage= {READ_VG}", "SOURce2_VOLTage= 0.1", "SENSE_MODE_TRANSIENT= TRUE"])
-    amp_per_raw = messdaten.raw_to_current([1], 0)[0]
     ctx = {"tab": "Transient", "device": device, "start": start, "params": params,
            "run_id": f"{start:%Y%m%d-%H%M%S}_{device}"}
 
@@ -167,7 +164,7 @@ def make_linear_transient(device, start, seed):
         i += 2e-9 * math.sin(2 * math.pi * 50 * t + 0.3)       # 50-Hz-Brumm 2 nA
         if rnd.random() < 0.001:                               # ≈ 10 Spikes (Störimpulse)
             i += rnd.choice((-1, 1)) * rnd.uniform(15e-9, 30e-9)
-        raw.append(max(0, min(65535, round(i / amp_per_raw))))
+        raw.append(max(0, min(65535, round(messdaten.current_to_raw(i, 0)))))
 
     hdr = {"TYPE": "TRANSIENT", "N": LIN_POINTS, "RANGE": 0, "AVG": 100, "DT_US": LIN_DT_US,
            "DT_MIN_US": 0, "LOG_Q24": 0, "T_START_US": 0, "T_STOP_US": 0,

@@ -9,7 +9,9 @@ import threading
 import time
 
 import serial
+import serial.urlhandler.protocol_socket  # noqa: F401  socket:// für die Fernsteuerung (auch in der .exe)
 
+import fernsteuerung
 from messdaten import BlockParser
 
 
@@ -30,6 +32,10 @@ class Instrument:
         self._write_lock = threading.Lock()
         self._sending = False
         self._cancel = threading.Event()
+        # Fernsteuerung: tap(bytes) bekommt alle Bytes vom Gerät (Server-Seite),
+        # remote = True, wenn diese GUI selbst über das Netzwerk verbunden ist
+        self.tap = None
+        self.remote = False
 
     def connect(self, port):
         """Open the instrument's COM port using the baud rate from main.c."""
@@ -39,6 +45,7 @@ class Instrument:
             return False
 
         self.disconnect()
+        self.remote = False
 
         try:
             self.connection = serial.Serial(
@@ -68,6 +75,56 @@ class Instrument:
             self.connection = None
             self.connected = False
             print(f"Verbindung zu {port} fehlgeschlagen: {exc}")
+            return False
+
+    def connect_remote(self, host, port, pin):
+        """Über das Netzwerk mit einem PC verbinden, der das Gerät freigegeben hat.
+
+        Gibt (True, Text) oder (False, Fehlertext) zurück."""
+        self.disconnect()
+        try:
+            conn = serial.serial_for_url(f"socket://{host}:{port}", timeout=5, write_timeout=5)
+        except (serial.SerialException, ValueError, OSError) as exc:
+            return False, f"{host}:{port} nicht erreichbar ({exc})."
+        try:
+            conn.write(fernsteuerung.HELLO + str(pin).encode() + b"\n")
+            reply = conn.read_until(b"\n")
+        except (serial.SerialException, OSError) as exc:
+            conn.close()
+            return False, f"Keine Antwort von {host}:{port} ({exc})."
+        if reply != fernsteuerung.OK:
+            conn.close()
+            if reply == fernsteuerung.DENIED:
+                return False, "Falsche PIN."
+            if reply == fernsteuerung.BUSY:
+                return False, "Dort ist schon ein anderer PC verbunden."
+            return False, f"{host}:{port} antwortet nicht wie FETCH_FETCHER."
+        conn.timeout = 1
+        self.connection = conn
+        self.connected = True
+        self.remote = True
+        self._reader_stop = threading.Event()
+        self._reader_thread = threading.Thread(
+            target=self._receive_loop,
+            args=(self.connection, self._reader_stop),
+            name="RTN-remote-reader",
+            daemon=True,
+        )
+        self._reader_thread.start()
+        message = f"Fernsteuerung: mit {host}:{port} verbunden."
+        self.log_queue.put(("SYSTEM", message))
+        return True, message
+
+    def write_raw(self, data):
+        """Bytes unverändert an das Gerät schreiben (für die Fernsteuerung)."""
+        if not self.connected or self.connection is None:
+            return False
+        try:
+            with self._write_lock:
+                self.connection.write(data)
+                self.connection.flush()
+            return True
+        except (serial.SerialException, OSError):
             return False
 
     def disconnect(self):
@@ -102,7 +159,8 @@ class Instrument:
         while not stop_event.is_set():
             try:
                 data = connection.read(connection.in_waiting or 1)
-            except (serial.SerialException, OSError) as exc:
+            except (serial.SerialException, OSError, AttributeError) as exc:
+                # AttributeError: Netzwerk-Verbindung wurde während read() geschlossen
                 if not stop_event.is_set():
                     message = f"Serieller Empfang fehlgeschlagen: {exc}"
                     print(message)
@@ -111,6 +169,10 @@ class Instrument:
 
             if not data:
                 continue  # read timeout: check stop_event again
+
+            tap = self.tap                  # Fernsteuerung: alles an den Client weiterreichen
+            if tap is not None:
+                tap(data)
 
             for event in parser.feed(data):
                 kind = event[0]

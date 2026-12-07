@@ -1,26 +1,29 @@
 @echo off
 setlocal
 cd /d "%~dp0"
+rem venv pro Rechner/Benutzer ausserhalb von OneDrive (ein .venv im OneDrive-Ordner
+rem zeigt auf den Python-Pfad des Rechners, auf dem es erstellt wurde)
+set "VENV=%USERPROFILE%\venvs\fetch"
 rem ================================================================
 rem  Baut FETCH_FETCHER.exe - eine einzelne, portable Datei.
 rem  Laeuft auf jedem Windows-10/11-PC (64 bit) ohne Python-Installation.
 rem ================================================================
 
-if not exist ".venv\Scripts\python.exe" (
-    echo .venv fehlt - wird zuerst mit setup_venv.bat erstellt ...
+if not exist "%VENV%\Scripts\python.exe" (
+    echo venv fehlt - wird zuerst mit setup_venv.bat erstellt ...
     call setup_venv.bat nopause
 )
 
 echo === PyInstaller installieren / aktualisieren ===
-".venv\Scripts\python.exe" -m pip install --upgrade pyinstaller
+"%VENV%\Scripts\python.exe" -m pip install --upgrade pyinstaller
 if errorlevel 1 goto fehler
 
 echo === Pakete aus requirements.txt sicherstellen ===
-".venv\Scripts\python.exe" -m pip install -r requirements.txt
+"%VENV%\Scripts\python.exe" -m pip install -r requirements.txt
 if errorlevel 1 goto fehler
 
 echo === .exe bauen (dauert 1-3 Minuten) ===
-".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean ^
+"%VENV%\Scripts\python.exe" -m PyInstaller --noconfirm --clean ^
     --onefile --windowed ^
     --name FETCH_FETCHER ^
     --collect-data customtkinter ^

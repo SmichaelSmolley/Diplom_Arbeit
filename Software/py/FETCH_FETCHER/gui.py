@@ -1,8 +1,11 @@
 import queue
+import re
+import secrets
+import shutil
 import sys
 from datetime import datetime
 from pathlib import Path
-from tkinter import filedialog, ttk
+from tkinter import filedialog, messagebox, ttk
 
 import customtkinter as ctk
 from serial.tools import list_ports
@@ -13,6 +16,10 @@ import dateinamen
 import messinfo
 import messdaten
 import vorverarbeitung
+import bericht
+import fernsteuerung
+import analyse
+import numpy as np
 import math
 
 # ----------------------------------------------------------------------
@@ -29,6 +36,10 @@ else:
     RESOURCE_DIR = Path(__file__).resolve().parent
     APP_DIR = RESOURCE_DIR
 MEASUREMENT_DIR = APP_DIR / "messungen"
+try:
+    MEASUREMENT_DIR.mkdir(exist_ok=True)      # Ordner -> .exe + messungen/ immer vorhanden
+except OSError:
+    pass
 
 
 class App(ctk.CTk):
@@ -161,6 +172,28 @@ class App(ctk.CTk):
             text_color=App.MUTED,
         ).pack(padx=18, pady=(6, 2), anchor="w")
 
+        # ---- Netzwerk-Fernsteuerung (fernsteuerung.py) ----
+        net = ctk.CTkFrame(connection_box, fg_color="transparent")
+        net.pack(fill="x", padx=18, pady=(10, 2))
+        net.grid_columnconfigure(0, weight=1)
+        ctk.CTkLabel(net, text="Netzwerk", font=(App.FONT, 13, "bold")).grid(
+            row=0, column=0, columnspan=2, sticky="w")
+        self.remote_server = None
+        self.remote_host_var = ctk.BooleanVar(value=False)
+        ctk.CTkCheckBox(net, text="Fernsteuerung erlauben", variable=self.remote_host_var,
+                        command=self._toggle_remote_host).grid(
+            row=1, column=0, columnspan=2, sticky="w", pady=(4, 2))
+        self.remote_host_label = ctk.CTkLabel(
+            net, text="Am PC mit dem Gerät: andere PCs im Netz dürfen steuern.",
+            text_color=App.MUTED, justify="left", anchor="w", wraplength=270)
+        self.remote_host_label.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(0, 6))
+        self.remote_addr_entry = ctk.CTkEntry(net, placeholder_text="Adresse, z. B. 192.168.1.20")
+        self.remote_addr_entry.grid(row=3, column=0, columnspan=2, sticky="ew", pady=2)
+        self.remote_pin_entry = ctk.CTkEntry(net, placeholder_text="PIN", width=70)
+        self.remote_pin_entry.grid(row=4, column=0, sticky="w", pady=2)
+        ctk.CTkButton(net, text="Remote verbinden", command=self.remote_verbinden).grid(
+            row=4, column=1, sticky="e", pady=2)
+
         self.action_status = ctk.CTkLabel(
             connection_box, text="", wraplength=280, justify="left", text_color=App.MUTED
         )
@@ -236,7 +269,7 @@ class App(ctk.CTk):
         self.tab_bar.set("Transient")
         self._show_tab("Transient")
 
-        # Ansicht "Messung auswerten" (vorerst nur Oberfläche)
+        # Ansicht "Messung auswerten": Dateien, Diagramm, Analysen, Bericht, Export
         self._build_evaluation_view()
 
         # Ansicht "Serielle Konsole": Befehle selbst eingeben, mit Autofill
@@ -366,6 +399,8 @@ class App(ctk.CTk):
                       command=self._refresh_file_list).grid(row=0, column=1, padx=(0, 5))
         ctk.CTkButton(tools_row, text="Collapse All", width=90,
                       command=self._collapse_tree).grid(row=0, column=2)
+        ctk.CTkButton(tools_row, text="Löschen", width=70, command=self._delete_selected_files,
+                      **App.DANGER).grid(row=0, column=3, padx=(5, 0))
 
         tree_frame = ctk.CTkFrame(files_tab)
         tree_frame.grid(row=2, column=0, padx=8, pady=(4, 8), sticky="nsew")
@@ -386,13 +421,14 @@ class App(ctk.CTk):
         self.eval_tree.configure(yscrollcommand=tree_scroll.set, xscrollcommand=tree_xscroll.set)
         self.eval_tree.bind("<<TreeviewSelect>>", self._on_tree_select)
         self.eval_tree.bind("<Double-1>", self._on_tree_double)
+        self.eval_tree.bind("<Delete>", self._delete_selected_files)     # Entf-Taste
         self._tree_paths = {}
         self._filter_job = None
         self.selected_eval_file = None
         self.selected_eval_files = []
         self._style_tree()
 
-        # ======== Reiter "Einstellungen" (nur Oberfläche) ========
+        # ======== Reiter "Einstellungen": Vorverarbeitung, Analyse, Anzeige, Export ========
         settings_tab = self.eval_tab_frames["Einstellungen"]
         settings_tab.grid_rowconfigure(0, weight=1)
         settings = ctk.CTkScrollableFrame(settings_tab, fg_color="transparent")
@@ -404,8 +440,13 @@ class App(ctk.CTk):
         self._build_dvth_tab(self.eval_tab_frames["ΔVth"])
 
         # ---- Unten, in allen Reitern sichtbar ----
-        ctk.CTkButton(side, text="Auswerten", command=self._apply_eval_settings).grid(
-            row=2, column=0, padx=12, pady=(6, 4), sticky="ew")
+        btn_row = ctk.CTkFrame(side, fg_color="transparent")
+        btn_row.grid(row=2, column=0, padx=12, pady=(6, 4), sticky="ew")
+        btn_row.grid_columnconfigure((0, 1), weight=1)
+        ctk.CTkButton(btn_row, text="Auswerten", command=self._apply_eval_settings).grid(
+            row=0, column=0, padx=(0, 4), sticky="ew")
+        ctk.CTkButton(btn_row, text="Bericht erstellen", fg_color=App.SECONDARY,
+                      command=self._create_report).grid(row=0, column=1, padx=(4, 0), sticky="ew")
         self.eval_settings_status = ctk.CTkLabel(
             side, text=self.SETTINGS_HINT, text_color=App.MUTED, justify="left", anchor="w",
             wraplength=520)
@@ -440,8 +481,8 @@ class App(ctk.CTk):
         self._refresh_file_list()
 
     # ------------------------------------------------------------------
-    # Auswerte-Einstellungen (nur Oberfläche)
-    # Vorschläge: Vorverarbeitung, Analyse, Anzeige, Export
+    # Auswerte-Einstellungen: Vorverarbeitung, Analyse, Anzeige, Export
+    # (wirksam nach „Übernehmen“, siehe _read_settings)
     # ------------------------------------------------------------------
     @staticmethod
     def _section(parent, row, title, opened=True):
@@ -540,15 +581,26 @@ class App(ctk.CTk):
         self.pre["med_w"] = self._s_slider(pre, r, "Fensterbreite", 3, 101, 5,
                                            lambda v: f"{int(round(v)) | 1} Punkte", steps=49,
                                            on_change=upd); r += 2
-        self._s_option(pre, r, "Drift entfernen", ["Aus", "Linear", "Polynom 2", "Polynom 3"]); r += 1
-        self._s_check(pre, r, "50-Hz-Notch (+ Oberwellen)"); r += 1
-        self._s_entry(pre, r, "Offset (nA)", "0"); r += 1
-        self._s_check(pre, r, "Offset aus Nullmessung"); r += 1
+        self.pre["drift"] = self._s_option(pre, r, "Drift entfernen",
+                                           ["Aus", "Linear", "Polynom 2", "Polynom 3"],
+                                           command=upd); r += 1
+        self.pre["notch_on"] = self._s_check(pre, r, "50-Hz-Notch (+ Oberwellen)", command=upd); r += 1
+        self.pre["offset"] = self._s_entry(pre, r, "Offset (nA)", "0"); r += 1
+        self.pre["offset"].bind("<KeyRelease>", lambda _e: self._settings_changed())
+        self.pre["offset_null"] = self._s_check(pre, r, "Offset aus Nullmessung", command=upd); r += 1
+        self._null_offset_nA = None
+        ctk.CTkButton(pre, text="Ausgewählte Datei als Nullmessung", fg_color=App.SECONDARY,
+                      command=self._take_null_measurement).grid(
+            row=r, column=0, columnspan=2, padx=4, pady=2, sticky="ew"); r += 1
+        self.null_label = ctk.CTkLabel(pre, text="Nullmessung: – keine –", text_color=App.MUTED,
+                                       anchor="w", justify="left", wraplength=260)
+        self.null_label.grid(row=r, column=0, columnspan=2, padx=4, pady=(0, 3), sticky="ew"); r += 1
         self.pre["t_start"] = self._s_slider(pre, r, "Zeitbereich Start", 0, 100, 0,
                                              lambda v: f"{v:.0f} %", steps=100, on_change=upd); r += 2
         self.pre["t_end"] = self._s_slider(pre, r, "Zeitbereich Ende", 0, 100, 100,
                                            lambda v: f"{v:.0f} %", steps=100, on_change=upd); r += 2
-        self._s_option(pre, r, "Dezimierung", ["1", "2", "5", "10", "100"])
+        self.pre["decim"] = self._s_option(pre, r, "Dezimierung", ["1", "2", "5", "10", "100"],
+                                           command=upd)
 
         # ---------------- Analyse ----------------
         ana = self._section(parent, 2, "Analyse")
@@ -569,9 +621,9 @@ class App(ctk.CTk):
             "Rauschspektrum (PSD)",
             "MSM: ΔV_th über Stresszeit",
         ]
-        ctk.CTkOptionMenu(ana, values=names, command=show_analysis).grid(
-            row=1, column=0, columnspan=2, padx=4, pady=3, sticky="ew"
-        )
+        self.pre["analysis"] = ctk.CTkOptionMenu(
+            ana, values=names, command=lambda v: (show_analysis(v), upd()))
+        self.pre["analysis"].grid(row=1, column=0, columnspan=2, padx=4, pady=3, sticky="ew")
         for name in names:
             frame = ctk.CTkFrame(ana, fg_color="transparent")
             frame.grid(row=2, column=0, columnspan=2, sticky="ew")
@@ -579,38 +631,68 @@ class App(ctk.CTk):
             analyses[name] = frame
 
         def result(frame, row, text):
-            ctk.CTkLabel(frame, text=text, text_color=App.MUTED, justify="left").grid(
-                row=row, column=0, columnspan=2, padx=4, pady=(6, 3), sticky="w"
-            )
+            label = ctk.CTkLabel(frame, text=text, text_color=App.MUTED, justify="left",
+                                 anchor="w", wraplength=270)
+            label.grid(row=row, column=0, columnspan=2, padx=4, pady=(6, 3), sticky="w")
+            return label
+
+        self.ana_labels = {}
 
         f = analyses["Rohdaten anzeigen"]
         result(f, 0, "Keine weiteren Einstellungen.")
 
         f = analyses["ID-VG / V_th bestimmen"]
-        self._s_option(f, 0, "Methode", ["Konstantstrom", "Max. g_m-Extrapolation"])
-        self._s_entry(f, 1, "I_crit (nA)", "100")
-        self._s_slider(f, 2, "g_m-Glättung", 1, 21, 5, lambda v: f"{int(round(v))} Punkte", steps=20)
-        result(f, 4, "V_th: –   SS: – mV/dec")
+        self.pre["vth_method"] = self._s_option(f, 0, "Methode",
+                                                ["Konstantstrom", "Max. g_m-Extrapolation"],
+                                                command=upd)
+        self.pre["icrit"] = self._s_entry(f, 1, "I_crit (nA)", "50")
+        self.pre["icrit"].bind("<KeyRelease>", lambda _e: self._sync_icrit("ana"))
+        self.pre["gm_smooth"] = self._s_slider(f, 2, "g_m-Glättung", 1, 21, 5,
+                                               lambda v: f"{int(round(v))} Punkte", steps=20,
+                                               on_change=upd)
+        self.ana_labels["idvg"] = result(f, 4, "V_th: –")
+        # Regressionsgerade im Subthreshold-Bereich -> SS (Hu S. 263–265)
+        self.pre["ss_fit"] = self._s_check(f, 5, "Subthreshold-Regression (SS)",
+                                           command=self._settings_changed)
+        self.pre["ss_vmin"] = self._s_entry(f, 6, "Fit V_G von (V)", "")
+        self.pre["ss_vmax"] = self._s_entry(f, 7, "Fit V_G bis (V)", "")
+        ctk.CTkLabel(f, text="Leer = automatisch (I_krit/100 … I_krit)", text_color=App.MUTED,
+                     justify="left").grid(row=8, column=0, columnspan=2, padx=4, pady=(0, 2),
+                                          sticky="w")
+        self.ss_result_label = ctk.CTkLabel(f, text="SS: –", justify="left", anchor="w",
+                                            wraplength=260)
+        self.ss_result_label.grid(row=9, column=0, columnspan=2, padx=4, pady=(2, 4), sticky="w")
+        for key in ("ss_vmin", "ss_vmax"):
+            self.pre[key].bind("<KeyRelease>", lambda _e: self._settings_changed())
 
         f = analyses["Transient / RTN-Histogramm"]
-        self._s_slider(f, 0, "Bins", 10, 500, 100, lambda v: f"{int(round(v))}", steps=49)
-        self._s_option(f, 2, "Niveaus", ["2", "3", "4"])
-        self._s_option(f, 3, "Schwellwert", ["Automatisch", "Manuell"])
-        self._s_entry(f, 4, "Schwelle (nA)", "")
-        self._s_check(f, 5, "Time-Lag-Plot anzeigen")
-        result(f, 6, "ΔI: –   τ_c: –   τ_e: –")
+        self.pre["rtn_bins"] = self._s_slider(f, 0, "Bins", 10, 500, 100,
+                                              lambda v: f"{int(round(v))}", steps=49, on_change=upd)
+        self.pre["rtn_levels"] = self._s_option(f, 2, "Niveaus", ["2", "3", "4"], command=upd)
+        self.pre["rtn_thr_mode"] = self._s_option(f, 3, "Schwellwert", ["Automatisch", "Manuell"],
+                                                  command=upd)
+        self.pre["rtn_thr"] = self._s_entry(f, 4, "Schwelle (nA)", "")
+        self.pre["rtn_thr"].bind("<KeyRelease>", lambda _e: self._settings_changed())
+        self.pre["rtn_lag"] = self._s_check(f, 5, "Time-Lag-Plot anzeigen", command=upd)
+        self.ana_labels["rtn"] = result(f, 6, "ΔI: –   τ_c: –   τ_e: –")
 
         f = analyses["Rauschspektrum (PSD)"]
-        self._s_option(f, 0, "Segmentlänge", ["256", "1024", "4096", "16384", "65536"], "4096")
-        self._s_option(f, 1, "Fenster", ["Hann", "Hamming", "Blackman", "Rechteck"])
-        self._s_check(f, 2, "Lorentz-Fit", on=True)
-        self._s_check(f, 3, "1/f-Fit")
-        result(f, 4, "f_c: –   τ: –")
+        self.pre["psd_seg"] = self._s_option(f, 0, "Segmentlänge",
+                                             ["256", "1024", "4096", "16384", "65536"], "4096",
+                                             command=upd)
+        self.pre["psd_win"] = self._s_option(f, 1, "Fenster", ["Hann", "Hamming", "Blackman", "Rechteck"],
+                                             command=upd)
+        self.pre["psd_lorentz"] = self._s_check(f, 2, "Lorentz-Fit", on=True, command=upd)
+        self.pre["psd_1f"] = self._s_check(f, 3, "1/f-Fit", command=upd)
+        self.ana_labels["psd"] = result(f, 4, "f_c: –   τ: –")
 
         f = analyses["MSM: ΔV_th über Stresszeit"]
-        self._s_option(f, 0, "Darstellung", ["ΔV_th über t_stress", "Recovery über t_relax"])
-        self._s_check(f, 1, "Potenzgesetz-Fit (ΔV_th ∝ tⁿ)", on=True)
-        result(f, 2, "n: –")
+        self.pre["msm_view"] = self._s_option(f, 0, "Darstellung",
+                                              ["ΔV_th über t_stress", "Recovery über t_relax"],
+                                              command=upd)
+        self.pre["msm_fit"] = self._s_check(f, 1, "Potenzgesetz-Fit (ΔV_th ∝ tⁿ)", on=True,
+                                            command=upd)
+        self.ana_labels["msm"] = result(f, 2, "n: –")
 
         show_analysis(names[0])
 
@@ -630,15 +712,33 @@ class App(ctk.CTk):
         self.pre["run"] = self._s_check(view, 5, "Ganzen Lauf überlagern (alle Zyklen)",
                                         command=upd)
 
+        # Referenz-ID(VG): Ausgangszustand als Linie im Transient (kriecht es zurück?)
+        self.ref_idvg = None
+        ctk.CTkLabel(view, text="Referenz-ID(VG) für Transient", anchor="w").grid(
+            row=6, column=0, columnspan=2, padx=4, pady=(8, 0), sticky="w")
+        self.ref_idvg_label = ctk.CTkLabel(view, text="– keine –", anchor="w", justify="left",
+                                           wraplength=260, text_color=App.MUTED)
+        self.ref_idvg_label.grid(row=7, column=0, columnspan=2, padx=4, pady=0, sticky="ew")
+        ctk.CTkButton(view, text="Ausgewählte Datei als Referenz",
+                      command=self._ref_idvg_take).grid(
+            row=8, column=0, columnspan=2, padx=4, pady=3, sticky="ew")
+        ctk.CTkButton(view, text="Referenz entfernen", fg_color=App.SECONDARY,
+                      command=self._ref_idvg_clear).grid(
+            row=9, column=0, columnspan=2, padx=4, pady=(0, 3), sticky="ew")
+
         # ---------------- Export ----------------
         exp = self._section(parent, 6, "Export", opened=False)
-        self._s_check(exp, 0, "Einstellungen in .h5 speichern", on=True)
-        self._s_option(exp, 1, "Bildformat", ["PNG", "PDF", "SVG"])
-        ctk.CTkButton(exp, text="Diagramm exportieren").grid(
+        self.pre["save_settings"] = self._s_check(exp, 0, "Einstellungen in .h5 speichern", on=True)
+        self.pre["img_fmt"] = self._s_option(exp, 1, "Bildformat", ["PNG", "PDF", "SVG"])
+        ctk.CTkButton(exp, text="Diagramm exportieren", command=self._export_plot).grid(
             row=2, column=0, columnspan=2, padx=4, pady=3, sticky="ew"
         )
-        ctk.CTkButton(exp, text="Daten als CSV", fg_color=App.SECONDARY).grid(
+        ctk.CTkButton(exp, text="Daten als CSV", fg_color=App.SECONDARY,
+                      command=self._export_csv).grid(
             row=3, column=0, columnspan=2, padx=4, pady=3, sticky="ew"
+        )
+        ctk.CTkButton(exp, text="Bericht erstellen (Text)", command=self._create_report).grid(
+            row=4, column=0, columnspan=2, padx=4, pady=3, sticky="ew"
         )
 
     # ------------------------------------------------------------------
@@ -752,6 +852,84 @@ class App(ctk.CTk):
             self.after_cancel(self._filter_job)
         self._filter_job = self.after(300, self._refresh_file_list)
 
+    def _delete_selected_files(self, _event=None):
+        """Markierte Messdateien und/oder Ordner nach Rückfrage endgültig löschen.
+
+        Ordner werden samt Inhalt gelöscht (auch Berichte o. Ä. darin). Nicht löschbar:
+        der Eintrag „../“ und der oben eingestellte Messordner selbst."""
+        root = Path(self.eval_folder_entry.get().strip()).resolve()
+        targets = []
+        for item in self.eval_tree.selection():
+            path = self._tree_paths.get(item)
+            if path is None or self.eval_tree.item(item, "text") == "📁 ../":
+                continue
+            if path.is_dir() and (path.resolve() == root or root not in path.resolve().parents):
+                continue                          # nur Unterordner des Messordners
+            if path.is_file() or path.is_dir():
+                targets.append(path)
+        # Dateien, die in einem ebenfalls markierten Ordner liegen, nicht doppelt
+        dirs = [p for p in targets if p.is_dir()]
+        targets = [p for p in targets if not any(d in p.parents for d in dirs)]
+        if not targets:
+            self.eval_settings_status.configure(
+                text="Löschen: zuerst Datei(en) oder Ordner im Baum markieren.", text_color=App.MUTED)
+            return
+
+        lines = []
+        for p in targets[:10]:
+            if p.is_dir():
+                n_all = sum(1 for f in p.rglob("*") if f.is_file())
+                n_h5 = sum(1 for f in p.rglob("*") if f.suffix.lower() in self.H5_SUFFIXES)
+                lines.append(f"📁 {p.name}  ({n_h5} Messungen, {n_all} Dateien gesamt)")
+            else:
+                lines.append(f"📄 {p.name}")
+        if len(targets) > 10:
+            lines.append(f"… und {len(targets) - 10} weitere")
+        if not messagebox.askyesno(
+                "Löschen",
+                f"{len(targets)} Eintrag/Einträge endgültig löschen?\n\n" + "\n".join(lines) +
+                "\n\nOrdner werden mit ihrem ganzen Inhalt gelöscht.\n"
+                "Das kann in FETCH_FETCHER nicht rückgängig gemacht werden.",
+                icon="warning", default="no", parent=self):
+            return
+
+        failed = []
+        for p in targets:
+            try:
+                if p.is_dir():
+                    shutil.rmtree(p)
+                else:
+                    p.unlink()
+                    sidecar = p.with_suffix(".json")      # JSON-Kopie der Messung
+                    if sidecar.exists():
+                        sidecar.unlink()
+            except OSError as exc:
+                failed.append(f"{p.name}: {exc}")
+        gone = [p for p in targets if not p.exists()]
+
+        def removed(path):
+            return path is not None and any(path == g or g in path.parents for g in gone)
+
+        # Verweise auf gelöschte Dateien entfernen
+        if removed(getattr(self, "ref_idvg", None)):
+            self.ref_idvg = None
+            self.ref_idvg_label.configure(text="– keine –")
+        for role, path in self.dvth_files.items():
+            if removed(path):
+                self.dvth_files[role] = None
+                self.dvth_labels[role].configure(text="– keine Datei –")
+        view = self._last_view
+        if view is not None and view[0] == "file" and removed(view[1]):
+            self._last_view = None
+            self._last_plot = None
+            self._show_plot_message("Im Reiter „Dateien“ eine Messung anklicken.")
+
+        self._refresh_file_list()
+        text = f"✓ {len(gone)} Eintrag/Einträge gelöscht."
+        if failed:
+            text += " Nicht gelöscht: " + "; ".join(failed)
+        self.eval_settings_status.configure(text=text, text_color=App.MUTED)
+
     def _collapse_tree(self):
         def walk(parent):
             for item in self.eval_tree.get_children(parent):
@@ -809,6 +987,7 @@ class App(ctk.CTk):
         self.dvth_ikrit = ctk.CTkEntry(row)
         self.dvth_ikrit.insert(0, "50")
         self.dvth_ikrit.grid(row=0, column=1, sticky="ew")
+        self.dvth_ikrit.bind("<KeyRelease>", lambda _e: self._sync_icrit("dvth"))
         ctk.CTkButton(tab, text="Vergleichen", command=self._dvth_compare).grid(
             row=4, column=0, padx=8, pady=(4, 6), sticky="ew")
         self.dvth_status = ctk.CTkLabel(tab, text="", text_color=App.MUTED, justify="left",
@@ -844,6 +1023,7 @@ class App(ctk.CTk):
             return
         text = messdaten.compare_text(res_m, res_r, i_krit)
         self._last_view = ("compare", res_m, res_r)
+        self._last_compare_text = text           # für den Bericht
         self.eval_result.configure(state="normal")
         self.eval_result.delete("1.0", "end")
         self.eval_result.insert("1.0", text)
@@ -853,6 +1033,29 @@ class App(ctk.CTk):
             self.eval_plot_label.grid_remove()
             self.eval_result.grid(row=3, column=0, padx=10, pady=(0, 10), sticky="ew")
         self.dvth_status.configure(text="✓ Verglichen – Ergebnis rechts.")
+
+    def _ref_idvg_take(self):
+        """Gewählte ID-VG-Datei als Ausgangszustand für Transienten merken."""
+        path = self.selected_eval_file
+        if path is None:
+            self.ref_idvg_label.configure(text="Zuerst links eine ID-VG-Datei anklicken.")
+            return
+        try:
+            typ = messdaten.read_attrs(path).get("TYPE", "?")
+        except OSError as exc:
+            self.ref_idvg_label.configure(text=f"Lesen fehlgeschlagen: {exc}")
+            return
+        if typ not in ("IDVG", "MSM_IDVG"):
+            self.ref_idvg_label.configure(text=f"Keine ID-VG-Datei ({typ}).")
+            return
+        self.ref_idvg = path
+        self.ref_idvg_label.configure(text=f"{path.parent.name}/{path.name}")
+        self._redraw_plot()
+
+    def _ref_idvg_clear(self):
+        self.ref_idvg = None
+        self.ref_idvg_label.configure(text="– keine –")
+        self._redraw_plot()
 
     def _select_eval_file(self, path):
         """Datei gewählt -> anzeigen."""
@@ -875,7 +1078,37 @@ class App(ctk.CTk):
             "xscale": p["xscale"].get(), "yscale": p["yscale"].get(), "unit": p["unit"].get(),
             "overlay_raw": bool(p["overlay_raw"].get()), "multi": bool(p["multi"].get()),
             "run": bool(p["run"].get()),
+            "ss_fit": {"on": bool(p["ss_fit"].get()),
+                       "vmin": self._opt_float(p["ss_vmin"].get()),
+                       "vmax": self._opt_float(p["ss_vmax"].get())},
+            # Vorverarbeitung
+            "offset_nA": (self._opt_float(p["offset"].get()) or 0.0)
+                         + ((self._null_offset_nA or 0.0) if p["offset_null"].get() else 0.0),
+            "decim": int(p["decim"].get()), "drift": p["drift"].get(),
+            "notch_on": bool(p["notch_on"].get()),
+            # Analysen
+            "analysis": p["analysis"].get(), "vth_method": p["vth_method"].get(),
+            "icrit_nA": self._opt_float(p["icrit"].get()),
+            "gm_smooth": int(round(p["gm_smooth"].get())),
+            "rtn_bins": int(round(p["rtn_bins"].get())), "rtn_levels": int(p["rtn_levels"].get()),
+            "rtn_thr": (self._opt_float(p["rtn_thr"].get())
+                        if p["rtn_thr_mode"].get() == "Manuell" else None),
+            "rtn_lag": bool(p["rtn_lag"].get()),
+            "psd_seg": int(p["psd_seg"].get()), "psd_win": p["psd_win"].get(),
+            "psd_lorentz": bool(p["psd_lorentz"].get()), "psd_1f": bool(p["psd_1f"].get()),
+            "msm_view": p["msm_view"].get(), "msm_fit": bool(p["msm_fit"].get()),
         }
+
+    @staticmethod
+    def _opt_float(text):
+        """Leeres Feld -> None, sonst Zahl (Komma erlaubt). Ungültig -> None."""
+        text = text.strip().replace(",", ".")
+        if not text:
+            return None
+        try:
+            return float(text)
+        except ValueError:
+            return None
 
     def _settings_changed(self):
         if getattr(self, "eval_settings_status", None) is not None:
@@ -893,6 +1126,9 @@ class App(ctk.CTk):
 
     # ---------- Diagramm (matplotlib) ----------
     def _eval_ikrit(self):
+        value = getattr(self, "applied", {}).get("icrit_nA")
+        if value and value > 0:
+            return value * 1e-9
         try:
             value = float(self.dvth_ikrit.get().strip().replace(",", ".")) * 1e-9
             return value if value > 0 else 50e-9
@@ -922,6 +1158,319 @@ class App(ctk.CTk):
         self._mpl = {"holder": holder, "fig": fig, "ax": ax, "canvas": canvas}
         return True
 
+    # ---------- Bericht (Text für den Bondrucker + PNG) ----------
+    def _report_files(self):
+        """Messdateien der gerade angezeigten Kurven, in Kurven-Reihenfolge."""
+        view, cfg = self._last_view, self.applied
+        if view[0] == "file":
+            selected = list(getattr(self, "selected_eval_files", []))
+            files = selected if cfg["multi"] and len(selected) > 1 else [view[1]]
+            if cfg["run"]:
+                expanded = []
+                for f in files:
+                    for p in messdaten.find_run(f):
+                        if p not in expanded:
+                            expanded.append(p)
+                files = expanded
+            return files
+        res_m, res_r = view[1], view[2]          # ΔVth-Vergleich: alle Zyklen beider Läufe
+        return list(res_m["files"]) + [p for p in res_r["files"] if p not in res_m["files"]]
+
+    def _create_report(self):
+        status = self.eval_settings_status
+        plot = getattr(self, "_last_plot", None)
+        if self._last_view is None or plot is None:
+            status.configure(text="Bericht: zuerst eine Messung anzeigen (Reiter „Dateien“).",
+                             text_color=App.MUTED)
+            return
+        try:
+            files = self._report_files()
+            device = messdaten.read_attrs(files[0]).get("device") or "unbenannt"
+        except (RuntimeError, OSError, KeyError, IndexError) as exc:
+            status.configure(text=f"Bericht: Dateien nicht lesbar ({exc}).", text_color=App.MUTED)
+            return
+        folder = Path(files[0]).parent / "berichte"
+        name = f"bericht_{datetime.now():%Y%m%d-%H%M}_{dateinamen.clean(str(device))}.txt"
+        target = filedialog.asksaveasfilename(
+            title="Bericht speichern", initialdir=str(folder if folder.exists() else folder.parent),
+            initialfile=name, defaultextension=".txt", filetypes=[("Text", "*.txt")])
+        if not target:
+            return
+        vergleich = getattr(self, "_last_compare_text", None) if self._last_view[0] == "compare" else None
+        try:
+            path = bericht.erstellen(target, files, plot["data"], self.applied, self._eval_ikrit(),
+                                     plot["active"], vergleich,
+                                     getattr(self, "_last_analysis_text", None))
+            self._store_settings(files)
+        except (RuntimeError, OSError, KeyError, ValueError) as exc:
+            status.configure(text=f"Bericht fehlgeschlagen: {exc}", text_color=App.MUTED)
+            return
+        status.configure(text=f"✓ Bericht gespeichert: {path.name} (+ .png)", text_color=App.MUTED)
+
+    # ---------- I_krit, Nullmessung ----------
+    def _sync_icrit(self, source):
+        """I_crit (Analyse ID-VG) und I_krit (Reiter ΔVth) sind derselbe Wert."""
+        src, dst = ((self.pre["icrit"], self.dvth_ikrit) if source == "ana"
+                    else (self.dvth_ikrit, self.pre["icrit"]))
+        text = src.get()
+        if dst.get() != text:
+            dst.delete(0, "end")
+            dst.insert(0, text)
+        self._settings_changed()
+
+    def _take_null_measurement(self):
+        """Markierte Datei (z. B. mit SENSE_MODE_GND= ON gemessen) als Nullmessung: ihr
+        mittlerer Strom wird bei „Offset aus Nullmessung“ abgezogen."""
+        path = self.selected_eval_file
+        if path is None:
+            self.null_label.configure(text="Zuerst im Reiter „Dateien“ eine Messung anklicken.")
+            return
+        try:
+            d = messdaten.load_file(path)
+            value = float(np.mean(d["current"])) * 1e9
+        except (RuntimeError, OSError, KeyError, ValueError) as exc:
+            self.null_label.configure(text=f"Nullmessung nicht lesbar: {exc}")
+            return
+        self._null_offset_nA = value
+        self.null_label.configure(text=f"Nullmessung: {path.name}\nMittelwert {value:.4g} nA")
+        self._settings_changed()
+
+    # ---------- Analysen (analyse.py) ----------
+    ANA_KEYS = {"ID-VG": "idvg", "Transient": "rtn", "Rauschspektrum": "psd", "MSM": "msm"}
+
+    def _set_ana(self, key, text):
+        label = self.ana_labels.get(key)
+        if label is not None:
+            label.configure(text=text)
+        self._last_analysis_text = text.replace("\n", "  ")
+
+    @staticmethod
+    def _main_series(data):
+        """Die Kurve, die ausgewertet wird: gefiltert, falls vorhanden, sonst roh."""
+        for s in data["series"]:
+            if not s.get("raw") and not s.get("fit"):
+                return s
+        return data["series"][0] if data["series"] else None
+
+    def _apply_analysis(self, data, path):
+        cfg = self.applied
+        name = cfg.get("analysis", "Rohdaten anzeigen")
+        self._last_analysis_text = None
+        key = next((k for prefix, k in self.ANA_KEYS.items() if name.startswith(prefix)), None)
+        if key is None or not data["series"]:
+            return data
+        try:
+            return getattr(self, f"_ana_{key}")(data, path)
+        except (ValueError, KeyError, OSError, RuntimeError, IndexError, ZeroDivisionError) as exc:
+            self._set_ana(key, f"Auswertung nicht möglich: {exc}")
+            return data
+
+    def _ana_idvg(self, data, path):
+        if not data["xlabel"].startswith("V_G"):
+            self._set_ana("idvg", "Nur bei ID-VG-Messungen.")
+            return data
+        cfg = self.applied
+        s = self._main_series(data)
+        if cfg["vth_method"] == "Konstantstrom":
+            vth = messdaten.vth_constant_current(s["x"], [v * 1e-9 for v in s["y"]],
+                                                 self._eval_ikrit())
+            data = dict(data, vth=vth, i_krit_nA=self._eval_ikrit() * 1e9)
+            self._set_ana("idvg", f"V_th (I_krit = {self._eval_ikrit() * 1e9:g} nA) = {vth:.4f} V"
+                          if vth is not None else "I_krit wird nicht erreicht.")
+            return data
+        vd = messdaten.read_attrs(path).get("param_SOURce2_VOLTage")
+        vd = float(vd) if vd not in (None, "") else None
+        r = analyse.vth_gm(s["x"], [v * 1e-9 for v in s["y"]], vd, cfg["gm_smooth"])
+        if r is None:
+            self._set_ana("idvg", "Keine positive Steilheit gefunden.")
+            return data
+        xt, yt = r["tangente"]
+        series = list(data["series"]) + [{"label": "Tangente bei g_m,max", "x": list(xt),
+                                          "y": [v * 1e9 for v in yt], "fit": True}]
+        text = (f"V_th (g_m,max) = {r['vth']:.4f} V\n"
+                f"g_m,max = {r['gm_max'] * 1e6:.4g} µS bei V_G = {r['vg_at']:.3f} V")
+        if r["vd_korr"]:
+            text += f"\n(inkl. −V_D/2 = −{r['vd_korr'] * 1e3:.0f} mV)"
+        self._set_ana("idvg", text)
+        return dict(data, series=series, vth=r["vth"], i_krit_nA=None,
+                    vth_y_nA=r["id_at"] * 1e9)
+
+    def _ana_rtn(self, data, path):
+        if not data["xlabel"].startswith("t "):
+            self._set_ana("rtn", "Nur bei Zeitsignalen (Transient).")
+            return data
+        cfg = self.applied
+        s = self._main_series(data)
+        t = np.asarray(s["x"], float)
+        y = np.asarray(s["y"], float)                       # nA
+        thr = cfg["rtn_thr"] * 1e-9 if cfg["rtn_thr"] is not None else None
+        r = analyse.rtn(t, y * 1e-9, cfg["rtn_levels"], thr)
+        lv = r["levels"] * 1e9
+        tau_text = ", ".join(
+            f"{'hoch' if k == len(lv) - 1 else 'tief' if k == 0 else f'N{k}'} "
+            f"{r['tau'][k] * 1e3:.4g} ms (n={r['n_tau'][k]})"
+            for k in sorted(r["tau"]))
+        text = (f"Niveaus: {' / '.join(f'{v:.4g}' for v in lv)} nA · ΔI = {r['delta_i'] * 1e9:.4g} nA\n"
+                f"Verweilzeiten: {tau_text or '– (zu wenige Wechsel)'}\n"
+                f"Wechsel: {r['wechsel']}")
+        if len(lv) == 2 and r["tau"]:
+            text += "\nnMOS: τ_c = Zeit im hohen, τ_e = Zeit im tiefen Niveau"
+        self._set_ana("rtn", text)
+        name = Path(path).name
+        if cfg["rtn_lag"]:
+            return {"title": f"Time-Lag-Plot · {name}", "xlabel": "I(n) (nA)",
+                    "ylabel": "I(n+1) (nA)",
+                    "series": [{"label": "I(n+1) über I(n)", "x": list(y[:-1]), "y": list(y[1:]),
+                                "marker": ".", "linestyle": "none"}],
+                    "vlines": list(np.array(r["schwellen"]) * 1e9), "info": data.get("info", "")}
+        counts, edges = np.histogram(y, bins=cfg["rtn_bins"])
+        centers = (edges[:-1] + edges[1:]) / 2
+        return {"title": f"RTN-Histogramm · {name}", "xlabel": "I_D (nA)", "ylabel": "Anzahl",
+                "series": [{"label": "Histogramm", "x": list(centers), "y": list(counts),
+                            "drawstyle": "steps-mid"}],
+                "vlines": list(lv) + list(np.array(r["schwellen"]) * 1e9),
+                "info": data.get("info", "") + "\nrote Linien: Niveaus und Schwellen"}
+
+    def _ana_psd(self, data, path):
+        if not data["xlabel"].startswith("t "):
+            self._set_ana("psd", "Nur bei Zeitsignalen (Transient).")
+            return data
+        cfg = self.applied
+        s = self._main_series(data)
+        fs = vorverarbeitung.uniform_fs(s["x"])
+        if fs is None:
+            self._set_ana("psd", "Zeitachse nicht gleichmäßig (log. Abstände) – kein Spektrum.")
+            return data
+        res = analyse.psd(np.asarray(s["y"], float) * 1e-9, fs, cfg["psd_seg"], cfg["psd_win"])
+        if res is None:
+            self._set_ana("psd", "Zu wenige Punkte für ein Spektrum.")
+            return data
+        f, S, nseg = res
+        series = [{"label": f"S_I ({nseg} Segmente)", "x": list(f), "y": list(S)}]
+        lines = [f"f_s = {fs:.4g} Hz, Auflösung {f[0]:.3g} Hz"]
+        if cfg["psd_lorentz"]:
+            L = analyse.fit_lorentz(f, S, with_1f=cfg["psd_1f"])
+            if L:
+                series.append({"label": f"Lorentz f_c = {L['fc']:.3g} Hz", "x": list(f),
+                               "y": list(analyse.lorentz_curve(f, L)), "fit": True})
+                lines.append(f"f_c = {L['fc']:.4g} Hz · τ = 1/(2π f_c) = {L['tau'] * 1e3:.4g} ms")
+        if cfg["psd_1f"]:
+            P = analyse.fit_power(f, S)
+            if P:
+                A, n = P
+                series.append({"label": f"1/f^{-n:.2f}", "x": list(f),
+                               "y": list(A * np.asarray(f) ** n), "fit": True})
+                lines.append(f"1/f-Steigung α = {-n:.3f}")
+        self._set_ana("psd", "\n".join(lines))
+        return {"title": f"Rauschspektrum · {Path(path).name}", "xlabel": "f (Hz)",
+                "ylabel": "S_I (A²/Hz)", "series": series, "xlog": True, "ylog": True,
+                "info": data.get("info", "")}
+
+    def _ana_msm(self, data, path):
+        cfg = self.applied
+        if cfg["msm_view"].startswith("Recovery"):
+            self._set_ana("msm", "Recovery: alle Zyklen des Laufs über der Zeit (log).")
+            out = messdaten.view_single(path, True, self._eval_ikrit())
+            return dict(out, xlog=True)
+        res = messdaten.analyse_run(path, self._eval_ikrit())
+        if res["error"]:
+            self._set_ana("msm", res["error"])
+            return data
+        pts = [(c["t_stress_ms"] / 1000, c["dvth"] * 1e3) for c in res["cycles"]
+               if c["dvth"] is not None and c["t_stress_ms"] > 0]
+        if not pts:
+            self._set_ana("msm", "Kein Zyklus mit ΔV_th auswertbar.")
+            return data
+        x = [p[0] for p in pts]
+        y = [p[1] for p in pts]
+        series = [{"label": "ΔV_th", "x": x, "y": y, "marker": "o"}]
+        text = f"max ΔV_th = {max(y, key=abs):+.2f} mV"
+        if cfg["msm_fit"]:
+            P = analyse.fit_power(x, y)
+            if P:
+                A, n = P
+                xs = np.logspace(np.log10(min(x)), np.log10(max(x)), 50)
+                series.append({"label": f"Fit ∝ t^{n:.3f}", "x": list(xs), "y": list(A * xs ** n),
+                               "fit": True})
+                text += f"\nn = {n:.3f} · A = {A:.4g} mV/s^n"
+            else:
+                text += "\nFit nur mit positiven ΔV_th möglich."
+        self._set_ana("msm", text)
+        return {"title": f"ΔV_th über Stresszeit · {res.get('device') or Path(path).name}",
+                "xlabel": "Stresszeit gesamt (s)", "ylabel": "ΔV_th (mV)", "series": series,
+                "xlog": True, "info": data.get("info", "")}
+
+    # ---------- Export ----------
+    def _store_settings(self, files):
+        """Bei Haken „Einstellungen in .h5 speichern“: Auswerte-Einstellungen in die Dateien."""
+        if not self.pre["save_settings"].get():
+            return
+        settings = dict(self.applied)
+        settings["analyse_ergebnis"] = getattr(self, "_last_analysis_text", None)
+        for f in files:
+            try:
+                messdaten.write_settings(f, settings)
+            except (RuntimeError, OSError) as exc:
+                self.instrument.log_queue.put(("ERROR", f"Einstellungen nicht gespeichert ({Path(f).name}): {exc}"))
+
+    def _export_base(self, suffix, kind):
+        plot = getattr(self, "_last_plot", None)
+        if self._last_view is None or plot is None:
+            self.eval_settings_status.configure(text=f"{kind}: zuerst eine Messung anzeigen.",
+                                                text_color=App.MUTED)
+            return None, None, None
+        try:
+            files = self._report_files()
+        except (RuntimeError, OSError, KeyError, IndexError):
+            files = []
+        first = Path(files[0]) if files else Path(self.eval_folder_entry.get().strip() or MEASUREMENT_DIR)
+        folder = first.parent if first.suffix else first
+        stem = first.stem if first.suffix else "diagramm"
+        target = filedialog.asksaveasfilename(
+            title=f"{kind} speichern", initialdir=str(folder), initialfile=f"{stem}{suffix}",
+            defaultextension=suffix, filetypes=[(kind, f"*{suffix}")])
+        return (Path(target) if target else None), plot["data"], files
+
+    def _export_plot(self):
+        suffix = "." + self.pre["img_fmt"].get().lower()
+        target, data, files = self._export_base(suffix, "Diagramm")
+        if target is None:
+            return
+        try:
+            bericht.plot_png(target, data, self.applied)
+            self._store_settings(files)
+        except (OSError, ValueError) as exc:
+            self.eval_settings_status.configure(text=f"Export fehlgeschlagen: {exc}", text_color=App.MUTED)
+            return
+        self.eval_settings_status.configure(text=f"✓ Diagramm gespeichert: {target.name}",
+                                            text_color=App.MUTED)
+
+    def _export_csv(self):
+        """Angezeigte Kurven als CSV (Semikolon, Dezimalkomma – öffnet direkt in Excel)."""
+        target, data, files = self._export_base(".csv", "CSV")
+        if target is None:
+            return
+        current = data["ylabel"].startswith("|I")
+        unit = self.applied["unit"] if current else None
+        factor = self.UNIT_FACTOR[unit] if current else 1.0
+        ylabel = f"|I_D| ({unit})" if current else data["ylabel"]
+
+        def num(v):
+            return f"{v:.10g}".replace(".", ",")
+
+        lines = [f"Kurve;{data['xlabel']};{ylabel}"]
+        for s in data["series"]:
+            for x, y in zip(s["x"], s["y"]):
+                lines.append(f"{s['label']};{num(float(x))};{num(float(y) * factor)}")
+        try:
+            target.write_text("\n".join(lines) + "\n", encoding="utf-8-sig")
+            self._store_settings(files)
+        except OSError as exc:
+            self.eval_settings_status.configure(text=f"CSV fehlgeschlagen: {exc}", text_color=App.MUTED)
+            return
+        self.eval_settings_status.configure(text=f"✓ CSV gespeichert: {target.name}",
+                                            text_color=App.MUTED)
+
     def _show_plot_message(self, text):
         if self._mpl is not None:
             self._mpl["holder"].grid_remove()
@@ -937,6 +1486,9 @@ class App(ctk.CTk):
         show_raw = cfg["overlay_raw"]
         series, notes = [], []
         for s in data["series"]:
+            if s.get("fit"):              # Regressionsgerade unverändert lassen
+                series.append(s)
+                continue
             xlog = cfg["xscale"] == "log" or (cfg["xscale"] == "auto" and data.get("xlog"))
             x, y, yf, n = vorverarbeitung.apply(s["x"], s["y"], cfg, is_time, xlog)
             notes += n
@@ -946,8 +1498,13 @@ class App(ctk.CTk):
                 if show_raw:
                     series.append(dict(s, x=x, y=y, label=f"{s['label']} roh", raw=True))
                 series.append(dict(s, x=x, y=yf, label=f"{s['label']} gefiltert", marker=""))
-        active = [name for name, on in (("Zeitbereich", cfg["t_start"] > 0 or cfg["t_end"] < 100),
-                                        ("Median", cfg["med_on"]), ("Tiefpass", cfg["lp_on"])) if on]
+        active = [name for name, on in (
+            (f"Offset {cfg.get('offset_nA', 0):g} nA", cfg.get("offset_nA")),
+            (f"Dezimierung {cfg.get('decim', 1)}", cfg.get("decim", 1) > 1),
+            (f"Drift {cfg.get('drift')}", cfg.get("drift", "Aus") != "Aus"),
+            ("50-Hz-Notch", cfg.get("notch_on")),
+            ("Zeitbereich", cfg["t_start"] > 0 or cfg["t_end"] < 100),
+            ("Median", cfg["med_on"]), ("Tiefpass", cfg["lp_on"])) if on]
         if cfg["lp_on"] and not any("Tiefpass" in n for n in notes):
             active[-1] = (f"Tiefpass {cfg['kind']} {int(round(cfg['order']))}. Ordn. "
                           f"{vorverarbeitung_fmt(cfg['fc'])}{' filtfilt' if cfg['zero_phase'] else ''}")
@@ -960,16 +1517,19 @@ class App(ctk.CTk):
         cfg = self.applied
         try:
             files = getattr(self, "selected_eval_files", [])
+            ref = getattr(self, "ref_idvg", None)
             if view[0] == "file" and cfg["multi"] and len(files) > 1:
-                data = messdaten.view_multi(files, cfg["run"], self._eval_ikrit())
+                data = messdaten.view_multi(files, cfg["run"], self._eval_ikrit(), ref)
             elif view[0] == "file":
-                data = messdaten.view_single(view[1], cfg["run"], self._eval_ikrit())
+                data = messdaten.view_single(view[1], cfg["run"], self._eval_ikrit(), ref,
+                                             cfg.get("ss_fit"))
             else:
                 data = messdaten.view_compare(view[1], view[2])
         except (RuntimeError, OSError, KeyError, ValueError) as exc:
             self._show_plot_message(f"Datei kann nicht gelesen werden:\n{exc}")
             return
         extra = ""
+        active = []
         if view[0] == "file":
             data, active, notes = self._preprocess(data)
             if active:
@@ -977,7 +1537,11 @@ class App(ctk.CTk):
             if notes:
                 extra += "\n⚠ " + " · ".join(notes)
             data["info"] = data.get("info", "") + extra
+            data = self._apply_analysis(data, view[1])
         self._draw(data)
+        self._last_plot = {"data": data, "active": active}     # für den Bericht
+        if getattr(self, "ss_result_label", None) is not None:
+            self.ss_result_label.configure(text=data.get("ss_text") or "SS: –")
         self.eval_plot_label.grid_remove()
         self._mpl["holder"].grid(row=0, column=0, padx=6, pady=6, sticky="nsew")
         if view[0] == "file":
@@ -989,50 +1553,40 @@ class App(ctk.CTk):
 
     def _draw(self, data):
         fig, ax, canvas = self._mpl["fig"], self._mpl["ax"], self._mpl["canvas"]
+        ax.clear()
+        bericht.draw(ax, data, self.applied)
+        if data.get("vth") is not None:
+            y = data.get("vth_y_nA") or data.get("i_krit_nA")
+            if y:
+                current = data["ylabel"].startswith("|I")
+                y = y * (self.UNIT_FACTOR[self.applied["unit"]] if current else 1.0)
+                ax.annotate(f"Vth = {data['vth']:.4f} V", (data["vth"], y), xytext=(6, -14),
+                            textcoords="offset points", fontsize=9)
+        self._theme_axes(fig, ax)
+        fig.tight_layout()
+        canvas.draw_idle()
+
+    @staticmethod
+    def _theme_axes(fig, ax):
+        """Farben passend zum hellen/dunklen Design."""
         dark = ctk.get_appearance_mode() == "Dark"
         bg, fg = ("#2B2B2B", "#DCE4EE") if dark else ("#FFFFFF", "#202020")
-        cfg = self.applied
-        ax.clear()
-        # Einheit: Ströme kommen in nA, ΔVth in mV (bleibt)
-        current = data["ylabel"].startswith("|I")
-        factor = self.UNIT_FACTOR[cfg["unit"]] if current else 1.0
-        if current:
-            data = dict(data, ylabel=f"|I_D| ({cfg['unit']})",
-                        series=[dict(s, y=[v * factor for v in s["y"]]) for s in data["series"]],
-                        i_krit_nA=(data["i_krit_nA"] * factor) if data.get("i_krit_nA") else None)
-        for serie in data["series"]:
-            if serie.get("raw"):          # Rohdaten blass hinter der gefilterten Kurve
-                ax.plot(serie["x"], serie["y"], linewidth=0.8, alpha=0.35, color="gray",
-                        label=serie["label"])
-            else:
-                ax.plot(serie["x"], serie["y"], marker=serie.get("marker", ""), markersize=4,
-                        linewidth=1.2, label=serie["label"])
-        if data.get("i_krit_nA"):
-            ax.axhline(data["i_krit_nA"], color="gray", linestyle="--", linewidth=0.8)
-        if data.get("vth") is not None:
-            ax.axvline(data["vth"], color="gray", linestyle=":", linewidth=0.8)
-            ax.annotate(f"Vth = {data['vth']:.4f} V", (data["vth"], data["i_krit_nA"]),
-                        xytext=(6, -14), textcoords="offset points", color=fg, fontsize=9)
-        ylog = cfg["yscale"] == "log" or (cfg["yscale"] == "auto" and current
-                                          and data["xlabel"].startswith("V_G"))
-        xlog = cfg["xscale"] == "log" or (cfg["xscale"] == "auto" and data.get("xlog"))
-        ax.set_yscale("log" if ylog else "linear")
-        ax.set_xscale("log" if xlog else "linear")
-        ax.set_title(data["title"], fontsize=10, color=fg)
-        ax.set_xlabel(data["xlabel"], color=fg)
-        ax.set_ylabel(data["ylabel"], color=fg)
-        ax.grid(True, which="both", alpha=0.3)
-        if len(data["series"]) > 1:
-            legend = ax.legend(fontsize=8, facecolor=bg, edgecolor=fg)
-            for text in legend.get_texts():
-                text.set_color(fg)
         fig.set_facecolor(bg)
         ax.set_facecolor(bg)
         ax.tick_params(colors=fg, which="both")
+        ax.title.set_color(fg)
+        ax.xaxis.label.set_color(fg)
+        ax.yaxis.label.set_color(fg)
         for spine in ax.spines.values():
             spine.set_color(fg)
-        fig.tight_layout()
-        canvas.draw_idle()
+        for text in ax.texts:
+            text.set_color(fg)
+        legend = ax.get_legend()
+        if legend is not None:
+            legend.get_frame().set_facecolor(bg)
+            legend.get_frame().set_edgecolor(fg)
+            for text in legend.get_texts():
+                text.set_color(fg)
 
     # ------------------------------------------------------------------
     # Reiter-Umschaltung
@@ -1071,10 +1625,11 @@ class App(ctk.CTk):
             box.grid_columnconfigure(col, weight=1)
         return box
 
-    @staticmethod
-    def _add_plot_placeholder(tab, text):
-        """Diagrammbereich unten im Reiter (noch Platzhalter)."""
+    def _add_plot_placeholder(self, tab, text):
+        """Diagrammbereich unten im Reiter. Zuerst ein Hinweistext, nach der ersten
+        empfangenen Messung das Live-Diagramm (_live_draw)."""
         plot = ctk.CTkFrame(tab)
+        self.__dict__.setdefault("_live_frames", {})[str(tab)] = plot
         plot.grid(row=2, column=0, pady=(10, 0), sticky="nsew")
         plot.grid_columnconfigure(0, weight=1)
         plot.grid_rowconfigure(0, weight=1)
@@ -1085,8 +1640,8 @@ class App(ctk.CTk):
 
     # ------------------------------------------------------------------
     # Datei-Zeile (Speichern unter), HDF5 (.h5)
-    # Speichern und Laden selbst sind noch nicht umgesetzt; die Buttons
-    # öffnen nur den Dateidialog und merken sich den Pfad.
+    # Gespeichert wird beim Empfang eines Messblocks (_handle_block: .h5 + .json),
+    # „Messung öffnen…“ öffnet eine Datei im Modus „Messung auswerten“.
     # ------------------------------------------------------------------
     H5_FILETYPES = [("HDF5-Datei", "*.h5 *.hdf5"), ("Alle Dateien", "*.*")]
 
@@ -1117,6 +1672,10 @@ class App(ctk.CTk):
             row, text="Durchsuchen…", width=120,
             command=lambda: self._choose_save_file(tab_name),
         ).grid(row=1, column=2, padx=4, pady=8)
+        ctk.CTkButton(
+            row, text="Messung öffnen…", width=120, fg_color=App.SECONDARY,
+            command=lambda: self._load_measurement(tab_name),
+        ).grid(row=2, column=2, padx=4, pady=(0, 8))
 
         # Info: wie Device/Ordner einzugeben sind, Dateien werden automatisch benannt
         ctk.CTkButton(
@@ -1213,10 +1772,80 @@ class App(ctk.CTk):
             filetypes=self.H5_FILETYPES,
         )
         if path:
-            self.instrument.log_queue.put((
-                "SYSTEM",
-                f"{tab_name}: Datei gewählt: {path} (Laden ist noch nicht umgesetzt)",
-            ))
+            self._open_in_eval(Path(path))
+
+    def _open_in_eval(self, path):
+        """Datei im Modus „Messung auswerten“ öffnen und in der Liste markieren."""
+        self.eval_folder_entry.delete(0, "end")
+        self.eval_folder_entry.insert(0, str(path.parent))
+        self._refresh_file_list()
+        self.mode_bar.set(self.MODE_NAMES[1])
+        self._show_mode(self.MODE_NAMES[1])
+        for item, p in self._tree_paths.items():
+            if p == path:
+                self.eval_tree.selection_set(item)
+                self.eval_tree.see(item)
+                break
+        self.selected_eval_files = [path]
+        self._select_eval_file(path)
+
+    # ---------- Live-Diagramme in den Mess-Reitern ----------
+    def _live_draw(self, tab_name, data):
+        tab = self.tab_frames.get(tab_name)
+        frame = getattr(self, "_live_frames", {}).get(str(tab)) if tab is not None else None
+        if frame is None:
+            return
+        mpl = self.__dict__.setdefault("_live_mpl", {}).get(tab_name)
+        if mpl is None:
+            try:
+                import matplotlib
+                matplotlib.use("TkAgg")
+                from matplotlib.figure import Figure
+                from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+            except ImportError:
+                return
+            for child in frame.winfo_children():
+                child.destroy()
+            fig = Figure(figsize=(6, 3.2), dpi=100)
+            ax = fig.add_subplot(111)
+            canvas = FigureCanvasTkAgg(fig, master=frame)
+            canvas.get_tk_widget().grid(row=0, column=0, sticky="nsew")
+            mpl = self._live_mpl[tab_name] = (fig, ax, canvas)
+        fig, ax, canvas = mpl
+        ax.clear()
+        bericht.draw(ax, data, {"unit": "nA", "xscale": "auto", "yscale": "auto"})
+        self._theme_axes(fig, ax)
+        fig.tight_layout()
+        canvas.draw_idle()
+
+    def _handle_temp_line(self, line):
+        """#TEMP A=23.50 (Zwischenstand) / #TEMP STABLE|TIMEOUT A=… (Ergebnis) / #ABORTED."""
+        status = self.tab_status.get("Temperatur")
+        if line.startswith("#ABORTED"):
+            if status is not None:
+                status.configure(text="Temperatur-Wartezeit abgebrochen.")
+            return
+        m = re.search(r"A=(-?[0-9.]+)", line)
+        if not m:
+            return
+        value = float(m.group(1))
+        parts = line.split()
+        word = parts[1] if len(parts) > 2 and not parts[1].startswith("A=") else ""
+        if getattr(self, "_temp_t0", None) is None:
+            self._temp_t0 = datetime.now()
+            self._temp_points = []
+        if word:
+            if status is not None:
+                text = ("✓ Gleichgewicht erreicht" if word == "STABLE"
+                        else "Zeit abgelaufen, kein Gleichgewicht" if word == "TIMEOUT" else word)
+                status.configure(text=f"{text}: {value:.2f} °C")
+            return
+        t = (datetime.now() - self._temp_t0).total_seconds()
+        self._temp_points.append((t, value))
+        self._live_draw("Temperatur", {
+            "title": "Temperatur Analogkarte (DS18B20)", "xlabel": "t (s)", "ylabel": "T (°C)",
+            "series": [{"label": "Analogkarte", "x": [p[0] for p in self._temp_points],
+                        "y": [p[1] for p in self._temp_points], "marker": "."}]})
 
     # ------------------------------------------------------------------
     # Reiter "Transient" (angebunden an Instrument)
@@ -1251,22 +1880,16 @@ class App(ctk.CTk):
         self.transient_settle = self._add_entry(params, "Einschwingzeit (ms)", 3, 2, "100")
         self._add_control_footer(params, 4, 4, "Transient")
         self.tab_status["Transient"].configure(
-            text=f"Hinweis: max. {self.TR_MAX_POINTS} Punkte. Die Samplerate muss langsamer sein als ein "
-                 "gemittelter Messpunkt dauert – sonst meldet die Firmware „WARN: dt zu kurz“."
+            text=f"Hinweis: max. {self.TR_MAX_POINTS} Punkte. Ein Punkt dauert ≈ Mittelungen × "
+                 f"{self.T_CONV_US} µs, schneller lässt sich die Samplerate nicht einstellen."
         )
 
         # Data display placeholder: current provided firmware sends no measurement samples.
         self.plot_frame = self._add_plot_placeholder(
             tab,
-            "Messdiagramm I(t)\n\n"
-            "Die Firmware muss die Transientenmessung implementieren und\n"
-            "Messdaten über UART zurücksenden, bevor hier Messkurven erscheinen.",
+            "Messdiagramm I(t)\n\nErscheint, sobald die erste Messung empfangen ist.",
         )
 
-    # ------------------------------------------------------------------
-    # Reiter ohne Funktion (nur Oberfläche). Parameter laut
-    # Befehlsreferenz_Python_PC.md, Kapitel 3, 6, 7 und 8.
-    # ------------------------------------------------------------------
     # ------------------------------------------------------------------
     # Hilfsfunktionen für gekoppelte Eingabefelder
     # Regel: das Feld, in das gerade getippt wird, wird nie überschrieben –
@@ -1335,7 +1958,7 @@ class App(ctk.CTk):
         f["avg"] = self._add_entry(body, "Mittelungen", 3, 2, "100")
         self.idvg_info = self._info_label(body, 4, 4)
         self._add_control_footer(body, 5, 4, "ID-VG")
-        self._add_plot_placeholder(tab, "Messdiagramm I_D(V_G)\n\n(noch ohne Funktion)")
+        self._add_plot_placeholder(tab, "Messdiagramm I_D(V_G)\n\nErscheint, sobald Daten empfangen sind.")
         self._bind_update(f, ("start", "stop", "step", "points", "settle"), self._update_idvg)
         self._update_idvg("step")
 
@@ -1391,7 +2014,7 @@ class App(ctk.CTk):
         self.stress_tr_frame, self.stress_bias = self._add_bias_frame(
             body, 8, 4, "Nachmessung Transient")
         self._add_control_footer(body, 9, 4, "Stress")
-        self._add_plot_placeholder(tab, "Messdiagramm nach Stress\n\n(noch ohne Funktion)")
+        self._add_plot_placeholder(tab, "Messdiagramm nach Stress\n\nErscheint, sobald Daten empfangen sind.")
         self.stress_mode.configure(command=lambda _v: self._update_stress("mode"))
         self._bind_update(f, ("time", "cycles", "on", "off"), self._update_stress)
         self._update_stress("mode")
@@ -1467,7 +2090,7 @@ class App(ctk.CTk):
             body, 6, 6, "ID-VG-Sweep in der Messphase (Drain = Lese-Drain)", with_drain=False)
         self.msm_info = self._info_label(body, 7, 6)
         self._add_control_footer(body, 8, 6, "MSM")
-        self._add_plot_placeholder(tab, "MSM-Diagramm (je Zyklus eine Kurve)\n\n(noch ohne Funktion)")
+        self._add_plot_placeholder(tab, "MSM-Diagramm (je Zyklus eine Kurve)\n\nErscheint, sobald Daten empfangen sind.")
         self.msm_type.configure(command=lambda _v: self._update_msm("type"))
         self._bind_update(f, ("cycles", "start", "factor", "recovery", "total"), self._update_msm)
         self._update_msm("cycles")
@@ -1535,7 +2158,7 @@ class App(ctk.CTk):
             text="Warten auf thermisches Gleichgewicht (Temp_equilibrium_wait)",
         ).grid(row=0, column=0, columnspan=4, padx=10, pady=8, sticky="w")
         self._add_control_footer(body, 1, 4, "Temperatur")
-        self._add_plot_placeholder(tab, "Temperaturverlauf\n\n(noch ohne Funktion)")
+        self._add_plot_placeholder(tab, "Temperaturverlauf\n\nErscheint, sobald Daten empfangen sind.")
 
     @staticmethod
     def _read_float(entry):
@@ -1625,7 +2248,65 @@ class App(ctk.CTk):
             self.connection_status.configure(text="Status: Verbindung fehlgeschlagen")
             self.action_status.configure(text="COM-Port prüfen und sicherstellen, dass kein anderes Programm ihn verwendet.")
 
+    # ---------- Netzwerk-Fernsteuerung ----------
+    def _toggle_remote_host(self):
+        """Dieser PC hängt am Gerät und gibt es für einen anderen PC im Netz frei."""
+        if not self.remote_host_var.get():
+            self._stop_remote_host("Fernsteuerung aus.")
+            return
+        if not self.instrument.connected or self.instrument.remote:
+            self.remote_host_var.set(False)
+            self.remote_host_label.configure(text="Zuerst hier per COM-Port mit dem Gerät verbinden.")
+            return
+        pin = f"{secrets.randbelow(10000):04d}"
+        server = fernsteuerung.FernServer(self.instrument, pin)
+        try:
+            server.start()
+        except OSError as exc:
+            self.remote_host_var.set(False)
+            self.remote_host_label.configure(text=f"Port {fernsteuerung.PORT} nicht frei: {exc}")
+            return
+        self.remote_server = server
+        self.remote_host_label.configure(
+            text=f"Erreichbar unter {fernsteuerung.eigene_ip()}  (oder {fernsteuerung.rechnername()})\n"
+                 f"PIN {pin} – am anderen PC eingeben.\n"
+                 "Windows-Firewall beim ersten Mal für „Privates Netzwerk“ zulassen.")
+
+    def _stop_remote_host(self, text=""):
+        server = self.remote_server
+        self.remote_server = None
+        if server is not None:
+            server.stop()
+        self.remote_host_var.set(False)
+        if text:
+            self.remote_host_label.configure(text=text)
+
+    def remote_verbinden(self):
+        """Dieser PC steuert das Gerät, das an einem anderen PC hängt."""
+        text = self.remote_addr_entry.get().strip()
+        pin = self.remote_pin_entry.get().strip()
+        host, _, port_text = text.partition(":")
+        try:
+            port = int(port_text) if port_text else fernsteuerung.PORT
+        except ValueError:
+            port = None
+        if not host or not pin or port is None:
+            self.action_status.configure(text="Adresse (z. B. 192.168.1.20) und PIN eingeben.")
+            return
+        self._stop_remote_host()
+        self.connection_status.configure(text=f"Status: Verbinde mit {host} …")
+        self.update_idletasks()
+        ok, message = self.instrument.connect_remote(host, port, pin)
+        if ok:
+            self.connection_status.configure(text=f"Status: Fernsteuerung ({host})")
+            self.action_status.configure(
+                text="Verbunden. Die Messung läuft am anderen PC, die Dateien werden hier gespeichert.")
+        else:
+            self.connection_status.configure(text="Status: Remote-Verbindung fehlgeschlagen")
+            self.action_status.configure(text=message)
+
     def trennen(self):
+        self._stop_remote_host("Fernsteuerung aus.")
         self.instrument.disconnect()
         self.connection_status.configure(text="Status: Nicht verbunden")
         self.action_status.configure(text="Serielle Verbindung geschlossen.")
@@ -1704,7 +2385,7 @@ class App(ctk.CTk):
         return frame, f
 
     # ---------- Werte lesen und formatieren ----------
-    def _val(self, entry, name, positive=False, integer=False, allow_zero=True):
+    def _val(self, entry, name, positive=False, integer=False, allow_zero=True, lo=None, hi=None, unit=""):
         text = entry.get().strip().replace(",", ".")
         try:
             value = float(text)
@@ -1712,11 +2393,23 @@ class App(ctk.CTk):
             raise ValueError(f"„{name}“ ist keine Zahl ({text or 'leer'}).")
         if positive and (value < 0 or (value == 0 and not allow_zero)):
             raise ValueError(f"„{name}“ muss größer als 0 sein.")
+        if (lo is not None and value < lo) or (hi is not None and value > hi):
+            raise ValueError(f"„{name}“ = {text} {unit} liegt außerhalb von "
+                             f"{'−∞' if lo is None else f'{lo:g}'} … {'∞' if hi is None else f'{hi:g}'} {unit}.")
         if integer:
             if abs(value - round(value)) > 1e-9:
                 raise ValueError(f"„{name}“ muss eine ganze Zahl sein.")
             return int(round(value))
         return value
+
+    def _gate(self, entry, name):
+        return self._val(entry, name, lo=self.GATE_MIN, hi=self.GATE_MAX, unit="V")
+
+    def _drain(self, entry, name):
+        return self._val(entry, name, lo=self.DRAIN_MIN, hi=self.DRAIN_MAX, unit="V")
+
+    def _avg(self, entry):
+        return self._val(entry, "Mittelungen", positive=True, integer=True, allow_zero=False)
 
     @staticmethod
     def _num_text(value):
@@ -1740,13 +2433,17 @@ class App(ctk.CTk):
         """Drain fix + Gate-Sweep (Kap. 6.1). Standard: Felder des Reiters ID-VG."""
         f = f or self.idvg_fields
         drain_entry = drain_entry or f["vd"]
-        start = self._val(f["start"], "Gate Start")
-        stop = self._val(f["stop"], "Gate Stop")
+        start = self._gate(f["start"], "Gate Start")
+        stop = self._gate(f["stop"], "Gate Stop")
         step = self._val(f["step"], "Gate Schrittweite", positive=True, allow_zero=False)
         if start == stop:
             raise ValueError("Gate Start und Gate Stop sind gleich.")
+        points = int(abs(stop - start) / step + 0.5) + 1
+        if points > self.TR_MAX_POINTS:
+            raise ValueError(f"ID-VG hat {points} Punkte, max. {self.TR_MAX_POINTS} "
+                             f"(Puffer der Firmware). Schrittweite vergrößern.")
         return [
-            f"SOURce2_VOLTage= {self._num_text(self._val(drain_entry, 'Drain-Spannung'))}",
+            f"SOURce2_VOLTage= {self._num_text(self._drain(drain_entry, 'Drain-Spannung'))}",
             f"SOURce1_Sweep_Start= {self._num_text(start)}",
             f"SOURce1_Sweep_Stop= {self._num_text(stop)}",
             f"SOURce1_Sweep_Step= {self._num_text(step)}",
@@ -1754,15 +2451,24 @@ class App(ctk.CTk):
         ]
 
     TR_MAX_POINTS = 5000            # Puffer in der Firmware (BUF_MAX)
+    # Grenzen der Hardware V02.2 (DAC-Gain 1)
+    GATE_MIN, GATE_MAX = 0.0, 5.0   # V_G = 5 V - 2*V_DAC, V_DAC 0 ... 2,5 V
+    DRAIN_MIN, DRAIN_MAX = 0.0, 2.5 # Drain = V_DAC (Buffer), 0 ... 2,5 V
+    T_CONV_US = 45                  # Dauer einer ADC-Wandlung in ADS8866_GET_CONV (geschätzt)
     TR_MAX_DT_US = 32_767_500       # TIM3: max. 32,7 s pro Punkt
 
-    def _transient_timing_commands(self):
-        """Samplerate, Punktanzahl, Einschwingzeit des Transienten (Felder im Reiter Transient)."""
+    def _transient_timing_commands(self, avg):
+        """Samplerate, Punktanzahl, Einschwingzeit des Transienten (Felder im Reiter Transient).
+        avg = Mittelungen pro Punkt: ein Punkt dauert etwa avg · T_CONV_US."""
         rate = self._val(self.sample_rate_entry, "Sample Rate", positive=True, allow_zero=False)
         dt_us = round(1e6 / rate)
-        if not 2 <= dt_us <= self.TR_MAX_DT_US:
-            raise ValueError(f"„Sample Rate“ muss zwischen {1e6 / self.TR_MAX_DT_US:.3g} Hz "
-                             f"und 500 kHz liegen.")
+        dt_min_us = avg * self.T_CONV_US
+        if dt_us > self.TR_MAX_DT_US:
+            raise ValueError(f"„Sample Rate“ muss mindestens {1e6 / self.TR_MAX_DT_US:.3g} Hz sein.")
+        if dt_us < dt_min_us:
+            raise ValueError(f"„Sample Rate“ {rate:g} Hz ist zu schnell: Ein Punkt mit {avg} Mittelungen "
+                             f"dauert ≈ {dt_min_us / 1000:g} ms, also max. {1e6 / dt_min_us:.4g} Hz. "
+                             f"Samplerate senken oder Mittelungen verringern.")
         points = self._val(self.points_entry, "Messpunktanzahl", positive=True, integer=True,
                            allow_zero=False)
         if points > self.TR_MAX_POINTS:
@@ -1776,8 +2482,8 @@ class App(ctk.CTk):
 
     def _fixed_bias_commands(self, gate_entry, drain_entry, what):
         """Gate und Drain fix (Transient, Lesespannung bei MSM)."""
-        vg = self._val(gate_entry, f"Gate-Spannung ({what})")
-        vd = self._val(drain_entry, f"Drain-Spannung ({what})")
+        vg = self._gate(gate_entry, f"Gate-Spannung ({what})")
+        vd = self._drain(drain_entry, f"Drain-Spannung ({what})")
         return [f"SOURce1_VOLTage= {self._num_text(vg)}", f"SOURce2_VOLTage= {self._num_text(vd)}"]
 
     # ---------- Befehlsfolgen je Messart ----------
@@ -1791,7 +2497,7 @@ class App(ctk.CTk):
         if tab == "Transient":
             cmds = self._base_block(self.transient_range, self.transient_avg)
             cmds += self._fixed_bias_commands(self.gate_voltage_entry, self.drain_voltage_entry, "Transient")
-            cmds += self._transient_timing_commands()
+            cmds += self._transient_timing_commands(self._avg(self.transient_avg))
             return cmds, "SENSE_MODE_TRANSIENT= TRUE"
 
         if tab == "Stress":
@@ -1805,15 +2511,16 @@ class App(ctk.CTk):
                 cmds += self._fixed_bias_commands(self.stress_bias["vg"], self.stress_bias["vd"],
                                                   "Nachmessung Transient")
                 # Samplerate/Punkte/Einschwingzeit aus dem Reiter "Transient"
-                cmds += self._transient_timing_commands()
+                cmds += self._transient_timing_commands(self._avg(f["avg"]))
             stress_type = self.stress_type.get()
-            vd = self._val(f["vd"], "Drain-Stressspannung")
             if stress_type == "BTI":
                 vd = 0.0                  # BTI: nur Gate, Drain = 0 V (Kap. 3.3)
+            else:
+                vd = self._drain(f["vd"], "Drain-Stressspannung")
             cmds += [
                 f"STRESS_TYPE= {stress_type}",
                 f"STRESS_MODE= {self.stress_mode.get()}",
-                f"STRESS_VOLTage= {self._num_text(self._val(f['vg'], 'Gate-Stressspannung'))}",
+                f"STRESS_VOLTage= {self._num_text(self._gate(f['vg'], 'Gate-Stressspannung'))}",
                 f"STRESS_DRAIN_VOLTage= {self._num_text(vd)}",
             ]
             if self.stress_mode.get() == "STATIC":
@@ -1834,21 +2541,22 @@ class App(ctk.CTk):
             f = self.msm_fields
             meas_type = self.msm_type.get()
             stress_type = self.msm_stress_type.get()
-            vd_stress = self._val(f["vd"], "Drain-Stress")
             if stress_type == "BTI":
                 vd_stress = 0.0
+            else:
+                vd_stress = self._drain(f["vd"], "Drain-Stress")
             cmds = self._base_block(self.msm_range, f["avg"])
             cmds += [
                 f"STRESS_TYPE= {stress_type}",
                 "STRESS_MODE= STATIC",       # Zeiten kommen aus MSM_* (Kap. 8)
-                f"STRESS_VOLTage= {self._num_text(self._val(f['vg'], 'Gate-Stress'))}",
+                f"STRESS_VOLTage= {self._num_text(self._gate(f['vg'], 'Gate-Stress'))}",
                 f"STRESS_DRAIN_VOLTage= {self._num_text(vd_stress)}",
                 f"MSM_CYCLES= {self._val(f['cycles'], 'Zyklen', positive=True, integer=True, allow_zero=False)}",
                 f"MSM_START_TIME= {self._val(f['start'], 'Startzeit', positive=True, integer=True, allow_zero=False)}",
                 f"MSM_TIME_FACTOR= {self._num_text(self._val(f['factor'], 'Zeitfaktor', positive=True, allow_zero=False))}",
                 f"MSM_MEAS_DELAY= {self._val(f['delay'], 'Mess-Verzögerung', positive=True, integer=True)}",
                 f"MSM_INITIAL_MEASURE= {'TRUE' if self.msm_initial.get() else 'FALSE'}",
-                f"MSM_MAX_POINTS= {self._val(f['maxpts'], 'Max. Punkte', positive=True, integer=True, allow_zero=False)}",
+                f"MSM_MAX_POINTS= {self._val(f['maxpts'], 'Max. Punkte', integer=True, lo=1, hi=self.TR_MAX_POINTS)}",
             ]
             # Lesespannungen: SPOT/TRANSIENT fix, IDVG über die Sweep-Parameter (Kap. 8.5)
             if meas_type == "IDVG":
@@ -1887,6 +2595,8 @@ class App(ctk.CTk):
         if start:
             commands = commands + [start_command]     # Start-Befehl immer als letzte Zeile
             self.run_ctx = self._make_run_ctx(tab, commands)
+            if tab == "Temperatur":
+                self._temp_t0 = None                  # neuer Temperaturverlauf
         self.instrument.send_sequence(commands, tag=(tab, start, start_command))
         duration = len(commands) * self.instrument.COMMAND_DELAY_S
         status.configure(text=f"Sende {len(commands)} Befehle (≈ {duration:.1f} s) …")
@@ -1909,6 +2619,12 @@ class App(ctk.CTk):
                 "stress_ms": stress_ms}
 
     def _handle_block(self, hdr, raw):
+        server = getattr(self, "remote_server", None)
+        if server is not None and server.client_connected:
+            # Fernsteuerung: der steuernde PC speichert den Block, hier nicht doppelt
+            self.instrument.log_queue.put(("SYSTEM", f"Datenblock {hdr['TYPE']} an die Fernsteuerung "
+                                                     "weitergegeben (wird dort gespeichert)."))
+            return
         ctx = getattr(self, "run_ctx", None)
         if ctx is None:
             start = datetime.now()
@@ -1937,10 +2653,16 @@ class App(ctk.CTk):
         except (RuntimeError, OSError, KeyError, ValueError) as exc:
             self.instrument.log_queue.put(("ERROR", f"Speichern fehlgeschlagen: {exc}"))
             return
-        self.instrument.log_queue.put(("SYSTEM", f"Gespeichert: {path}"))
+        self.instrument.log_queue.put(("SYSTEM", f"Gespeichert: {path} (+ .json)"))
         status = self.tab_status.get(ctx["tab"])
         if status is not None:
-            status.configure(text=f"✓ Gespeichert: {path.name}")
+            status.configure(text=f"✓ Gespeichert: {path.name} (+ .json)")
+        if ctx["tab"]:
+            try:
+                view = messdaten.view_single(path, ctx["tab"] == "MSM", self._eval_ikrit())
+                self._live_draw(ctx["tab"], view)
+            except (RuntimeError, OSError, KeyError, ValueError) as exc:
+                self.instrument.log_queue.put(("ERROR", f"Live-Diagramm: {exc}"))
 
     def _sequence_done(self, tag, ok, sent, total):
         tab, start, start_command = tag
@@ -2163,6 +2885,8 @@ class App(ctk.CTk):
                 if kind == "BLOCK":
                     self._handle_block(*message)
                     continue
+                if kind == "RX" and message.startswith(("#TEMP", "#ABORTED")):
+                    self._handle_temp_line(message)
                 timestamp = datetime.now().strftime("%H:%M:%S")
                 labels = {
                     "TX": "TX →",
@@ -2190,6 +2914,7 @@ class App(ctk.CTk):
         self.after(100, self.process_communication_log)
 
     def beenden(self):
+        self._stop_remote_host()
         self.instrument.disconnect()
         self.destroy()
 
