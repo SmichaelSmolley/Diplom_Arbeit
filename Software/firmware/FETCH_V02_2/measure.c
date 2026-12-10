@@ -561,8 +561,8 @@ static bool msm_measure(const Measure_Param *p, Data_Header *hdr,
 			buffer[i++] = get_adc_average(p->sense_average);
 		
 			/* UIF schon gesetzt -> Messung dauerte laenger als der Abstand */
-			if (TIM3->SR & TIM_SR_UIF)
-				(*late)++;
+		  if ((TIM3->SR & TIM_SR_UIF) && msm_tim_rest == 0u)
+			  (*late)++;
 			t = next;
 		}
 		tim3_stop();
@@ -685,7 +685,7 @@ void MSM(Measure_Param *param)
 			if (aborted)
 				break;
 
-			sum_ms += t_stress;
+			sum_ms += millis() - t0;
 			aborted = msm_measure(param, &hdr, k, sum_ms, t_rec, q24, dt_min, n_max, &late, &clipped);
 			pending = true;                  
 
