@@ -15056,5 +15056,47 @@
   15872,
   15873,
   15872
- ]
+ ],
+ "auswertung": {
+  "lp_on": true,
+  "fc": 6.710759170575141,
+  "kind": "Bessel",
+  "order": 4.0,
+  "zero_phase": true,
+  "med_on": false,
+  "med_w": 5,
+  "t_start": 0.0,
+  "t_end": 100.0,
+  "xscale": "auto",
+  "yscale": "auto",
+  "unit": "nA",
+  "overlay_raw": true,
+  "multi": false,
+  "run": false,
+  "ss_fit": {
+   "on": false,
+   "vmin": null,
+   "vmax": null
+  },
+  "offset_nA": 0.0,
+  "decim": 1,
+  "drift": "Aus",
+  "notch_on": false,
+  "analysis": "Rohdaten anzeigen",
+  "vth_method": "Konstantstrom",
+  "icrit_nA": 50.0,
+  "gm_smooth": 5,
+  "rtn_bins": 100,
+  "rtn_levels": 2,
+  "rtn_thr": null,
+  "rtn_lag": false,
+  "psd_seg": 4096,
+  "psd_win": "Hann",
+  "psd_lorentz": true,
+  "psd_1f": false,
+  "msm_view": "ΔV_th über t_stress",
+  "msm_fit": true,
+  "dvtht_fit": false,
+  "analyse_ergebnis": null
+ }
 }
