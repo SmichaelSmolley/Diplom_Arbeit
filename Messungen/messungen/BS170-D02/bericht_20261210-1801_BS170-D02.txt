@@ -1,0 +1,30 @@
+================================
+       MESSBERICHT FETCH        
+Erstellt: 10.12.2026 18:01
+Device: BS170-D02
+Kurven: 1
+================================
+KURVE 1
+Datei: tr_BS170-D02_I100n_BTI5V0
+  _TS600s_20261210-1551.h5
+Device: BS170-D02
+Messart: TRANSIENT
+Start: 2026-12-10 15:51:52
+Punkte: 1000
+Bereich: 100 nA
+Mittelungen: 100
+V_D: 0.1 V
+V_G: 1.5 V
+Abtastung: 10 ms (100 Hz)
+Stress: BTI V_G 5 V
+Stresszeit: 10.0 min
+
+I Mittel: 165.7 nA
+I Streuung: 0.7182 nA
+I min: 162.1 nA
+I max: 166.8 nA
+--------------------------------
+AUSWERTUNG
+Filter: Median, Tiefpass Bessel
+  1. Ordn. 31.9 Hz filtfilt
+================================
