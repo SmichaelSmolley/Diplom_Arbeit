@@ -6,20 +6,26 @@
 #include "SPI.h"
 #include "PINs.h"
 
+#define DAC_V_MAX   2.5f    /* DAC-Bereich bei DAC_GAIN = 0 */
+#define GATE_V_MAX  5.0f    /* Gate-Spannung bei V_DAC = 0 V */
+#define GATE_GAIN   2.0f    /* Betrag der Verstaerkung der Gate-Stufe */
+
 bool AD5689_DAC_OUTPUT_GAIN = 0;
 
 void AD5689_init()
 {
+	/* Nach dem Reset steht der DAC auf 0 V -> Gate = 5 V (invertierende Stufe).
+	   Deshalb nur kurz warten und das Gate gleich danach auf 0 V setzen. */
 	DAC_NRESET = 0;
-	wait_ms(100);
+	wait_ms(1);
 	DAC_NRESET = 1;
-	wait_ms(100);
+	wait_ms(1);
 	
 	DAC_GAIN = 0;
 	
 	AD5689_send_command(AD5689_CMD_POWER_DOWN, AD5689_ADDR_DAC_AB, 0xFF3C);
 	
-	AD5689_send_command(AD5689_CMD_WRITE_DAC, AD5689_ADDR_DAC_AB, 0x0000);
+	AD5689_set_Voltage(0.0f, AD5689_ADDR_DAC_AB);   /* Gate und Drain 0 V */
 	
 }
 
@@ -37,21 +43,29 @@ void AD5689_send_command(AD5689_cmd command,
     DAC_SPI_NCS = 1;
 }
 
+/* Spannung am DUT einstellen [V], nicht die am DAC-Pin:
+   Gate  (Kanal B): OPV-Stufe invertiert, V_G = 5 V - 2 * V_DAC
+                    (V_DAC 0 V -> 5 V, 2,5 V -> 0 V), also V_DAC = (5 V - V_G) / 2
+   Drain (Kanal A): V_D = V_DAC
+   beide (AB):      beide nacheinander, jeder mit seiner Umrechnung */
 void AD5689_set_Voltage(float Volt, AD5689_addr address)
 {
-	uint16_t data;
+	float v_dac;
+
+	if (address == AD5689_ADDR_DAC_AB)
 	{
-		if (Volt < 0.0f)
-			Volt = 0.0f;
-
-    if (Volt > 2.5f)
-			Volt = 2.5f;
-
-		data = (uint16_t)((Volt / 2.5f) * 65535.0f);
+		AD5689_set_Voltage(Volt, AD5689_GATE);
+		AD5689_set_Voltage(Volt, AD5689_DRAIN);
+		return;
 	}
-    AD5689_send_command(
-        AD5689_CMD_WRITE_DAC,
-        address,
-        data
-    );
+
+	v_dac = (address == AD5689_GATE) ? (GATE_V_MAX - Volt) / GATE_GAIN : Volt;
+
+	if (v_dac < 0.0f)
+		v_dac = 0.0f;
+	if (v_dac > DAC_V_MAX)
+		v_dac = DAC_V_MAX;
+
+	AD5689_send_command(AD5689_CMD_WRITE_DAC, address,
+	                    (uint16_t)((v_dac / DAC_V_MAX) * 65535.0f + 0.5f));
 }

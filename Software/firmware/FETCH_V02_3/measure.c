@@ -1,7 +1,7 @@
 /* =====================================================================
  * measure.c - Messablaeufe vom FETCH Stand: 27.11.2026
  *
- *  DAC AD5689:  Kanal A = Gate (source1), Kanal B = Drain (source2)
+ *  DAC AD5689:  Kanal B = Gate (source1), Kanal A = Drain (source2)
  *  ADC ADS8866: misst den Strom ueber den TIA (Rohwerte, Umrechnung am PC)
  *  TIM3:        Zeitbasis fuer Transienten / Stress / MSM
  *
@@ -97,14 +97,14 @@ void IDVG(Measure_Param *param)
 		if (param->source1_sweep_stop < param->source1_sweep_start)
 			step = -step;                         /* abwaerts sweepen */
 
-		AD5689_set_Voltage(param->source2_voltage, AD5689_ADDR_DAC_B);   /* Drain fix */
+		AD5689_set_Voltage(param->source2_voltage, AD5689_DRAIN);   /* Drain fix */
 
 		/* Sweep: Gate setzen -> einschwingen -> messen (abbrechbar) */
 		for (i = 0; i < n; i++)
 		{
 			if (abort_requested)
 				break;
-			AD5689_set_Voltage(param->source1_sweep_start + (float)i * step, AD5689_ADDR_DAC_A);
+			AD5689_set_Voltage(param->source1_sweep_start + (float)i * step, AD5689_GATE);
 			wait_ms((int)(param->source1_sweep_time + 0.5f));             /* einschwingen */
 			buffer[i] = get_adc_average(param->sense_average);
 		}
@@ -121,8 +121,8 @@ void IDVG(Measure_Param *param)
 	}
 
 	/* Aufraeumen: DUT spannungsfrei, Abort zuruecksetzen, LED aus */
-	AD5689_set_Voltage(0.0f, AD5689_ADDR_DAC_A);  
-	AD5689_set_Voltage(0.0f, AD5689_ADDR_DAC_B);
+	AD5689_set_Voltage(0.0f, AD5689_GATE);  
+	AD5689_set_Voltage(0.0f, AD5689_DRAIN);
 	abort_requested = false;
 	LED_MEASURE = 0;
 }
@@ -152,8 +152,8 @@ void transient(Measure_Param *param)
 			if (n > BUF_MAX)  n = BUF_MAX;
 
 			/* Arbeitspunkt anlegen und einschwingen lassen */
-			AD5689_set_Voltage(param->source2_voltage, AD5689_ADDR_DAC_B);
-			AD5689_set_Voltage(param->source1_voltage, AD5689_ADDR_DAC_A);
+			AD5689_set_Voltage(param->source2_voltage, AD5689_DRAIN);
+			AD5689_set_Voltage(param->source1_voltage, AD5689_GATE);
 			wait_ms((int)param->transient_settle_ms);
 
 			/* TIM3 gibt den Takt vor; Rueckgabe = tatsaechlich eingestelltes dt */
@@ -195,8 +195,8 @@ void transient(Measure_Param *param)
 	}
 
 	/* Aufraeumen (beide Varianten): DUT spannungsfrei, Abort zuruecksetzen, LED aus */
-	AD5689_set_Voltage(0.0f, AD5689_ADDR_DAC_A);
-	AD5689_set_Voltage(0.0f, AD5689_ADDR_DAC_B);
+	AD5689_set_Voltage(0.0f, AD5689_GATE);
+	AD5689_set_Voltage(0.0f, AD5689_DRAIN);
 	abort_requested = false;
 	LED_MEASURE = 0;
 }
@@ -233,8 +233,8 @@ static void transient_stream(Measure_Param *param)
 	n = param->transient_points;
 	if (n == 0) n = 1;
 	
-	AD5689_set_Voltage(param->source2_voltage, AD5689_ADDR_DAC_B);
-	AD5689_set_Voltage(param->source1_voltage, AD5689_ADDR_DAC_A);
+	AD5689_set_Voltage(param->source2_voltage, AD5689_DRAIN);
+	AD5689_set_Voltage(param->source1_voltage, AD5689_GATE);
 	wait_ms((int)param->transient_settle_ms);
 	
 	dt = tim3_set_period(param->transient_dt_us);
@@ -422,8 +422,8 @@ static void stress_on(const Measure_Param *p)
 {
 	float vd = (p->stress_type == STRESS_HCD) ? p->stress_drain_voltage : 0.0f;
 
-	AD5689_set_Voltage(p->stress_voltage, AD5689_ADDR_DAC_A);   /* Gate  */
-	AD5689_set_Voltage(vd,                AD5689_ADDR_DAC_B);   /* Drain */
+	AD5689_set_Voltage(p->stress_voltage, AD5689_GATE);   /* Gate  */
+	AD5689_set_Voltage(vd,                AD5689_DRAIN);   /* Drain */
 }
 
 /* ---------------------------------------------------------------------
@@ -588,13 +588,13 @@ static void msm_read_on(const Measure_Param *p, float vg, bool from_stress)
 {
 	if (from_stress)
 	{
-		AD5689_set_Voltage(vg,                AD5689_ADDR_DAC_A);   /* Gate  */
-		AD5689_set_Voltage(p->source2_voltage, AD5689_ADDR_DAC_B);  /* Drain */
+		AD5689_set_Voltage(vg,                AD5689_GATE);   /* Gate  */
+		AD5689_set_Voltage(p->source2_voltage, AD5689_DRAIN);  /* Drain */
 	}
 	else
 	{
-		AD5689_set_Voltage(p->source2_voltage, AD5689_ADDR_DAC_B);  /* Drain */
-		AD5689_set_Voltage(vg,                AD5689_ADDR_DAC_A);   /* Gate  */
+		AD5689_set_Voltage(p->source2_voltage, AD5689_DRAIN);  /* Drain */
+		AD5689_set_Voltage(vg,                AD5689_GATE);   /* Gate  */
 	}
 }
 
@@ -622,7 +622,7 @@ static uint32_t idvg_sweep(const Measure_Param *p)
 	{
 		if (abort_requested)
 			break;
-		AD5689_set_Voltage(p->source1_sweep_start + (float)i * step, AD5689_ADDR_DAC_A);
+		AD5689_set_Voltage(p->source1_sweep_start + (float)i * step, AD5689_GATE);
 		wait_ms((int)(p->source1_sweep_time + 0.5f));  
 		buffer[i] = get_adc_average(p->sense_average);
 	}
@@ -837,8 +837,8 @@ void MSM(Measure_Param *param)
 			t_stress = (uint32_t)t_next;
 		}
 
-		AD5689_set_Voltage(0.0f, AD5689_ADDR_DAC_A);   
-		AD5689_set_Voltage(0.0f, AD5689_ADDR_DAC_B);   
+		AD5689_set_Voltage(0.0f, AD5689_GATE);   
+		AD5689_set_Voltage(0.0f, AD5689_DRAIN);   
 
 		/* letzte Messung senden */
 		if (pending)
@@ -869,8 +869,8 @@ void MSM(Measure_Param *param)
 		}
 	}
 
-	AD5689_set_Voltage(0.0f, AD5689_ADDR_DAC_A);   
-	AD5689_set_Voltage(0.0f, AD5689_ADDR_DAC_B);
+	AD5689_set_Voltage(0.0f, AD5689_GATE);   
+	AD5689_set_Voltage(0.0f, AD5689_DRAIN);
 	abort_requested = false;
 	LED_MEASURE = 0;
 }

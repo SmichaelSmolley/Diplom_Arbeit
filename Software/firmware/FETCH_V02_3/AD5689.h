@@ -28,6 +28,12 @@ typedef enum
 
 } AD5689_addr;
 
+/* Zuordnung laut Schaltplan Analogkarte:
+   VOUTB (Pin 7, TP11) -> Gate-Stufe U10 -> OUT_GATE (TP12)
+   VOUTA (Pin 3)       -> Drain */
+#define AD5689_GATE    AD5689_ADDR_DAC_B
+#define AD5689_DRAIN   AD5689_ADDR_DAC_A
+
 void AD5689_init();
 void AD5689_send_command(AD5689_cmd command, AD5689_addr address, uint16_t);
 void AD5689_set_Voltage(float Volt, AD5689_addr address);

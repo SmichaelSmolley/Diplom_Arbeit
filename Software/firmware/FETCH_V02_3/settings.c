@@ -22,8 +22,8 @@ void apply_settings(const Measure_Param *p)
 	if (p->sense_mode_gnd) set_GND_Relai();
 	else                   reset_GND_Relai();
 
-	AD5689_set_Voltage(0.f, AD5689_ADDR_DAC_A);
-	AD5689_set_Voltage(0.f, AD5689_ADDR_DAC_B);
+	AD5689_set_Voltage(0.f, AD5689_GATE);
+	AD5689_set_Voltage(0.f, AD5689_DRAIN);
 }
 
 /* Am Anfang JEDER Messung aufrufen.

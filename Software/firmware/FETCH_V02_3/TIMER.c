@@ -21,11 +21,23 @@ void TIM2_IRQHandler(void)
 }
 
 
+/* ms Millisekunden warten, Zeitbasis TIM4 (1 Tick = 1 us, siehe ow_timer_init).
+   Unabhaengig von Compiler/Optimierung und Interrupts. */
 void wait_ms(int ms)
 {
-	int j;
-	for(j = 0; j < 7987*ms; j++){}
-} 
+	uint16_t t0;
+
+	if ((TIM4->CR1 & TIM_CR1_CEN) == 0u)   /* Timer laeuft noch nicht -> starten */
+		ow_timer_init();
+
+	t0 = (uint16_t)TIM4->CNT;
+	while (ms > 0)
+	{
+		while ((uint16_t)(TIM4->CNT - t0) < 1000u) { }
+		t0 = (uint16_t)(t0 + 1000u);       /* fester Schritt -> kein Drift */
+		ms--;
+	}
+}
 
 void wait_us(int us)
 {
