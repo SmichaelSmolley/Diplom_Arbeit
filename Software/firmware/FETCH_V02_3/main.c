@@ -140,6 +140,7 @@ void init_all()
 	/* ---- 3. UART (RX-Interrupt erst ganz am Ende) ---- */
 	set_up_uart1();
 	uart1_set_baud(115200);
+	uart1_tx_dma_init();         /* UART-Senden per DMA (Streaming), DMA1 Kanal 4 */
 
 	/* ---- 4. SPI ---- */
 	spi1_init();
@@ -170,7 +171,7 @@ int main()
 	set_range_100k();
 	reset_GND_Relai();
 	
-	wait_ms(10000);
+	wait_ms(1000);
 	
 	uart_put_string("FETCH READY\r\n");
 		
@@ -214,4 +215,4 @@ int main()
 			MSM(&measure);
 		}
 	}
-}
+}

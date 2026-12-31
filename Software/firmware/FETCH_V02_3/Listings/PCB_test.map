@@ -81,6 +81,7 @@ Section Cross References
     main.o(.text.init_all) refers to timer.o(.text.systick_init) for systick_init
     main.o(.text.init_all) refers to uart.o(.text.set_up_uart1) for set_up_uart1
     main.o(.text.init_all) refers to uart.o(.text.uart1_set_baud) for uart1_set_baud
+    main.o(.text.init_all) refers to uart.o(.text.uart1_tx_dma_init) for uart1_tx_dma_init
     main.o(.text.init_all) refers to spi.o(.text.spi1_init) for spi1_init
     main.o(.text.init_all) refers to spi.o(.text.spi1_set_baud) for spi1_set_baud
     main.o(.text.init_all) refers to dma.o(.text.spi1_rx_dma_init) for spi1_rx_dma_init
@@ -989,7 +990,6 @@ Removing Unused input sections from the image.
     Removing uart.o(.ARM.exidx.text.USART1_IRQHandler), (8 bytes).
     Removing uart.o(.text.uart1_Tx_Interupt), (56 bytes).
     Removing uart.o(.ARM.exidx.text.uart1_Tx_Interupt), (8 bytes).
-    Removing uart.o(.text.uart1_tx_dma_init), (66 bytes).
     Removing uart.o(.ARM.exidx.text.uart1_tx_dma_init), (8 bytes).
     Removing uart.o(.ARM.exidx.text.uart1_tx_dma_busy), (8 bytes).
     Removing uart.o(.ARM.exidx.text.uart1_tx_dma_start), (8 bytes).
@@ -1088,7 +1088,7 @@ Removing Unused input sections from the image.
     Removing system_stm32f10x.o(.ARM.exidx.text.SetSysClockTo72), (8 bytes).
     Removing system_stm32f10x.o(.rodata.AHBPrescTable), (16 bytes).
 
-163 unused section(s) (total 2876 bytes) removed from the image.
+162 unused section(s) (total 2810 bytes) removed from the image.
 
 ==============================================================================
 
@@ -1473,267 +1473,268 @@ Image Symbol Table
     idvg_sweep                               0x08003cf5   Thumb Code   276  measure.o(.text.idvg_sweep)
     [Anonymous Symbol]                       0x08003cf4   Section        0  measure.o(.text.idvg_sweep)
     [Anonymous Symbol]                       0x08003e08   Section        0  main.o(.text.init_all)
-    [Anonymous Symbol]                       0x08003ed8   Section        0  main.o(.text.main)
-    [Anonymous Symbol]                       0x08004020   Section        0  settings.o(.text.measure_prepare)
-    [Anonymous Symbol]                       0x08004074   Section        0  timer.o(.text.millis)
-    msm_calc_q24                             0x08004081   Thumb Code   170  measure.o(.text.msm_calc_q24)
-    [Anonymous Symbol]                       0x08004080   Section        0  measure.o(.text.msm_calc_q24)
-    msm_count_points                         0x0800412d   Thumb Code   116  measure.o(.text.msm_count_points)
-    [Anonymous Symbol]                       0x0800412c   Section        0  measure.o(.text.msm_count_points)
-    msm_measure                              0x080041a1   Thumb Code   646  measure.o(.text.msm_measure)
-    [Anonymous Symbol]                       0x080041a0   Section        0  measure.o(.text.msm_measure)
-    msm_next_time                            0x08004429   Thumb Code    78  measure.o(.text.msm_next_time)
-    [Anonymous Symbol]                       0x08004428   Section        0  measure.o(.text.msm_next_time)
-    msm_read_on                              0x08004479   Thumb Code    66  measure.o(.text.msm_read_on)
-    [Anonymous Symbol]                       0x08004478   Section        0  measure.o(.text.msm_read_on)
-    msm_recovery_ms                          0x080044bd   Thumb Code    40  measure.o(.text.msm_recovery_ms)
-    [Anonymous Symbol]                       0x080044bc   Section        0  measure.o(.text.msm_recovery_ms)
-    msm_stop_us                              0x080044e5   Thumb Code    44  measure.o(.text.msm_stop_us)
-    [Anonymous Symbol]                       0x080044e4   Section        0  measure.o(.text.msm_stop_us)
-    msm_tim_load                             0x08004511   Thumb Code   136  measure.o(.text.msm_tim_load)
-    [Anonymous Symbol]                       0x08004510   Section        0  measure.o(.text.msm_tim_load)
-    msm_tim_start                            0x08004599   Thumb Code   144  measure.o(.text.msm_tim_start)
-    [Anonymous Symbol]                       0x08004598   Section        0  measure.o(.text.msm_tim_start)
-    msm_tim_wait                             0x08004629   Thumb Code    74  measure.o(.text.msm_tim_wait)
-    [Anonymous Symbol]                       0x08004628   Section        0  measure.o(.text.msm_tim_wait)
-    [Anonymous Symbol]                       0x08004674   Section        0  timer.o(.text.ow_delay_us)
-    ow_in                                    0x080046ad   Thumb Code    50  temp.o(.text.ow_in)
-    [Anonymous Symbol]                       0x080046ac   Section        0  temp.o(.text.ow_in)
-    ow_out                                   0x080046e1   Thumb Code    50  temp.o(.text.ow_out)
-    [Anonymous Symbol]                       0x080046e0   Section        0  temp.o(.text.ow_out)
-    ow_read_bit                              0x08004715   Thumb Code    74  temp.o(.text.ow_read_bit)
-    [Anonymous Symbol]                       0x08004714   Section        0  temp.o(.text.ow_read_bit)
-    [Anonymous Symbol]                       0x08004760   Section        0  temp.o(.text.ow_read_byte)
-    ow_reset                                 0x080047a5   Thumb Code    84  temp.o(.text.ow_reset)
-    [Anonymous Symbol]                       0x080047a4   Section        0  temp.o(.text.ow_reset)
-    [Anonymous Symbol]                       0x080047f8   Section        0  timer.o(.text.ow_timer_init)
-    ow_write_bit                             0x0800483d   Thumb Code    72  temp.o(.text.ow_write_bit)
-    [Anonymous Symbol]                       0x0800483c   Section        0  temp.o(.text.ow_write_bit)
-    [Anonymous Symbol]                       0x08004884   Section        0  temp.o(.text.ow_write_byte)
-    [Anonymous Symbol]                       0x080048c4   Section        0  relai.o(.text.reset_GND_Relai)
-    [Anonymous Symbol]                       0x080048e8   Section        0  send_data.o(.text.send_measure_buffer)
-    [Anonymous Symbol]                       0x0800495c   Section        0  send_data.o(.text.send_measure_header)
-    [Anonymous Symbol]                       0x080049f4   Section        0  relai.o(.text.set_GND_Relai)
-    set_default_params                       0x08004a19   Thumb Code   330  main.o(.text.set_default_params)
-    [Anonymous Symbol]                       0x08004a18   Section        0  main.o(.text.set_default_params)
-    [Anonymous Symbol]                       0x08004b64   Section        0  relai.o(.text.set_range_100k)
-    [Anonymous Symbol]                       0x08004b90   Section        0  relai.o(.text.set_range_10meg)
-    [Anonymous Symbol]                       0x08004bc0   Section        0  uart.o(.text.set_up_uart1)
-    [Anonymous Symbol]                       0x08004c5c   Section        0  spi.o(.text.spi1_init)
-    [Anonymous Symbol]                       0x08004cd4   Section        0  spi.o(.text.spi1_mode)
-    [Anonymous Symbol]                       0x08004d64   Section        0  dma.o(.text.spi1_rx_dma_init)
-    [Anonymous Symbol]                       0x08004dc4   Section        0  spi.o(.text.spi1_set_baud)
-    [Anonymous Symbol]                       0x08004e18   Section        0  spi.o(.text.spi1_transfer16)
-    [Anonymous Symbol]                       0x08004e58   Section        0  spi.o(.text.spi1_transfer8)
-    [Anonymous Symbol]                       0x08004ec4   Section        0  dma.o(.text.spi1_tx_dma)
-    [Anonymous Symbol]                       0x08004f0c   Section        0  dma.o(.text.spi1_tx_dma_init)
-    [Anonymous Symbol]                       0x08004f6c   Section        0  measure.o(.text.stress)
-    stress_on                                0x0800507d   Thumb Code    58  measure.o(.text.stress_on)
-    [Anonymous Symbol]                       0x0800507c   Section        0  measure.o(.text.stress_on)
-    stress_wait_ms                           0x080050b9   Thumb Code    84  measure.o(.text.stress_wait_ms)
-    [Anonymous Symbol]                       0x080050b8   Section        0  measure.o(.text.stress_wait_ms)
-    [Anonymous Symbol]                       0x0800510c   Section        0  timer.o(.text.systick_init)
-    [Anonymous Symbol]                       0x0800512c   Section        0  timer.o(.text.tim3_init)
-    [Anonymous Symbol]                       0x08005174   Section        0  timer.o(.text.tim3_set_period)
-    [Anonymous Symbol]                       0x08005210   Section        0  timer.o(.text.tim3_start)
-    [Anonymous Symbol]                       0x08005244   Section        0  timer.o(.text.tim3_stop)
-    [Anonymous Symbol]                       0x08005258   Section        0  timer.o(.text.tim3_wait)
-    [Anonymous Symbol]                       0x080052a4   Section        0  measure.o(.text.transient)
-    transient_stream                         0x08005429   Thumb Code   678  measure.o(.text.transient_stream)
-    [Anonymous Symbol]                       0x08005428   Section        0  measure.o(.text.transient_stream)
-    [Anonymous Symbol]                       0x080056d0   Section        0  uart.o(.text.uart1_Rx_Interupt)
-    [Anonymous Symbol]                       0x08005708   Section        0  uart.o(.text.uart1_set_baud)
-    [Anonymous Symbol]                       0x08005734   Section        0  uart.o(.text.uart1_tx_dma_busy)
-    [Anonymous Symbol]                       0x08005764   Section        0  uart.o(.text.uart1_tx_dma_start)
-    [Anonymous Symbol]                       0x080057a8   Section        0  uart.o(.text.uart1_tx_dma_wait)
-    [Anonymous Symbol]                       0x080057d0   Section        0  uart.o(.text.uart_get_string)
-    [Anonymous Symbol]                       0x08005808   Section        0  uart.o(.text.uart_put_char)
-    [Anonymous Symbol]                       0x08005838   Section        0  uart.o(.text.uart_put_string)
-    [Anonymous Symbol]                       0x0800585c   Section        0  uart.o(.text.uart_put_u32)
-    [Anonymous Symbol]                       0x080058d0   Section        0  uart.o(.text.uart_string_received)
-    [Anonymous Symbol]                       0x080058e0   Section        0  timer.o(.text.wait_ms)
-    [Anonymous Symbol]                       0x08005908   Section        0  measure.o(.text.wait_temp_equi)
-    [Anonymous Symbol]                       0x08005a48   Section        0  timer.o(.text.wait_us)
-    CL$$btod_d2e                             0x08005a6e   Section       62  btod.o(CL$$btod_d2e)
-    CL$$btod_d2e_denorm_low                  0x08005aac   Section       70  btod.o(CL$$btod_d2e_denorm_low)
-    CL$$btod_d2e_norm_op1                    0x08005af2   Section       96  btod.o(CL$$btod_d2e_norm_op1)
-    CL$$btod_div_common                      0x08005b54   Section      824  btod.o(CL$$btod_div_common)
-    CL$$btod_e2d                             0x08005e8c   Section      132  btod.o(CL$$btod_e2d)
-    CL$$btod_e2e                             0x08005f10   Section      220  btod.o(CL$$btod_e2e)
-    CL$$btod_ediv                            0x08005fec   Section       42  btod.o(CL$$btod_ediv)
-    CL$$btod_edivd                           0x08006016   Section       42  btod.o(CL$$btod_edivd)
-    CL$$btod_emul                            0x08006040   Section       42  btod.o(CL$$btod_emul)
-    CL$$btod_emuld                           0x0800606a   Section       42  btod.o(CL$$btod_emuld)
-    CL$$btod_mult_common                     0x08006094   Section      580  btod.o(CL$$btod_mult_common)
-    i.__ARM_fpclassify                       0x080062d8   Section        0  fpclassify.o(i.__ARM_fpclassify)
-    i.__mathlib_dbl_overflow                 0x08006300   Section        0  dunder.o(i.__mathlib_dbl_overflow)
-    i.__mathlib_dbl_underflow                0x08006310   Section        0  dunder.o(i.__mathlib_dbl_underflow)
-    i.__mathlib_narrow                       0x08006320   Section        0  narrow.o(i.__mathlib_narrow)
-    i.__mathlib_tofloat                      0x08006330   Section        0  narrow.o(i.__mathlib_tofloat)
-    i.__support_ldexp                        0x080063ec   Section        0  ldexp.o(i.__support_ldexp)
-    i._is_digit                              0x08006402   Section        0  __printf_wp.o(i._is_digit)
-    i.atof                                   0x08006410   Section        0  atof.o(i.atof)
-    i.frexp                                  0x0800643c   Section        0  frexp.o(i.frexp)
-    i.ldexp                                  0x08006494   Section        0  ldexp.o(i.ldexp)
-    locale$$code                             0x08006508   Section       44  lc_ctype_c.o(locale$$code)
-    locale$$code                             0x08006534   Section       44  lc_numeric_c.o(locale$$code)
-    x$fpl$d2f                                0x08006560   Section       98  d2f.o(x$fpl$d2f)
-    x$fpl$dcheck1                            0x080065c4   Section       16  dcheck1.o(x$fpl$dcheck1)
-    x$fpl$dcmpinf                            0x080065d4   Section       24  dcmpi.o(x$fpl$dcmpinf)
-    x$fpl$deqf                               0x080065ec   Section      120  deqf.o(x$fpl$deqf)
-    x$fpl$dleqf                              0x08006664   Section      120  dleqf.o(x$fpl$dleqf)
-    x$fpl$dnaninf                            0x080066dc   Section      156  dnaninf.o(x$fpl$dnaninf)
-    x$fpl$dretinf                            0x08006778   Section       12  dretinf.o(x$fpl$dretinf)
-    x$fpl$drleqf                             0x08006784   Section      108  drleqf.o(x$fpl$drleqf)
-    x$fpl$f2d                                0x080067f0   Section       86  f2d.o(x$fpl$f2d)
-    x$fpl$fadd                               0x08006848   Section      196  faddsub_clz.o(x$fpl$fadd)
-    _fadd1                                   0x08006857   Thumb Code     0  faddsub_clz.o(x$fpl$fadd)
-    x$fpl$fcmp                               0x0800690c   Section       84  fcmp.o(x$fpl$fcmp)
-    x$fpl$fcmpinf                            0x08006960   Section       24  fcmpi.o(x$fpl$fcmpinf)
-    _fdiv1                                   0x08006979   Thumb Code     0  fdiv.o(x$fpl$fdiv)
-    x$fpl$fdiv                               0x08006978   Section      388  fdiv.o(x$fpl$fdiv)
-    x$fpl$feqf                               0x08006afc   Section      104  feqf.o(x$fpl$feqf)
-    x$fpl$ffix                               0x08006b64   Section       54  ffix.o(x$fpl$ffix)
-    x$fpl$ffixu                              0x08006b9c   Section       62  ffixu.o(x$fpl$ffixu)
-    x$fpl$fflt                               0x08006bdc   Section       48  fflt_clz.o(x$fpl$fflt)
-    x$fpl$ffltu                              0x08006c0c   Section       38  fflt_clz.o(x$fpl$ffltu)
-    x$fpl$fgeqf                              0x08006c34   Section      104  fgeqf.o(x$fpl$fgeqf)
-    x$fpl$fleqf                              0x08006c9c   Section      104  fleqf.o(x$fpl$fleqf)
-    x$fpl$fmul                               0x08006d04   Section      258  fmul.o(x$fpl$fmul)
-    x$fpl$fnaninf                            0x08006e06   Section      140  fnaninf.o(x$fpl$fnaninf)
-    x$fpl$fretinf                            0x08006e92   Section       10  fretinf.o(x$fpl$fretinf)
-    x$fpl$fsub                               0x08006e9c   Section      234  faddsub_clz.o(x$fpl$fsub)
-    _fsub1                                   0x08006eab   Thumb Code     0  faddsub_clz.o(x$fpl$fsub)
-    x$fpl$ieeestatus                         0x08006f86   Section        6  istatus.o(x$fpl$ieeestatus)
-    x$fpl$printf1                            0x08006f8c   Section        4  printf1.o(x$fpl$printf1)
-    x$fpl$printf2                            0x08006f90   Section        4  printf2.o(x$fpl$printf2)
-    x$fpl$retnan                             0x08006f94   Section      100  retnan.o(x$fpl$retnan)
-    x$fpl$scalbn                             0x08006ff8   Section       92  scalbn.o(x$fpl$scalbn)
-    x$fpl$scanf1                             0x08007054   Section        4  scanf1.o(x$fpl$scanf1)
-    x$fpl$scanf2                             0x08007058   Section        8  scanf2.o(x$fpl$scanf2)
-    x$fpl$trapveneer                         0x08007060   Section       48  trapv.o(x$fpl$trapveneer)
-    initial_mbstate                          0x08007090   Data           8  _printf_wctomb.o(.constdata)
-    .constdata                               0x08007090   Section        8  _printf_wctomb.o(.constdata)
-    x$fpl$usenofp                            0x08007090   Section        0  usenofp.o(x$fpl$usenofp)
-    uc_hextab                                0x08007098   Data          20  _printf_hex_int_ll_ptr.o(.constdata)
-    .constdata                               0x08007098   Section       40  _printf_hex_int_ll_ptr.o(.constdata)
-    lc_hextab                                0x080070ac   Data          20  _printf_hex_int_ll_ptr.o(.constdata)
-    maptable                                 0x080070c0   Data          17  __printf_flags_ss_wp.o(.constdata)
-    .constdata                               0x080070c0   Section       17  __printf_flags_ss_wp.o(.constdata)
-    lc_hextab                                0x080070d1   Data          19  _printf_fp_hex.o(.constdata)
-    .constdata                               0x080070d1   Section       38  _printf_fp_hex.o(.constdata)
-    uc_hextab                                0x080070e4   Data          19  _printf_fp_hex.o(.constdata)
-    tenpwrs_x                                0x080070f8   Data          60  bigflt0.o(.constdata)
-    .constdata                               0x080070f8   Section      148  bigflt0.o(.constdata)
-    tenpwrs_i                                0x08007134   Data          64  bigflt0.o(.constdata)
-    USART1_IRQHandler.abort_key              0x0800718c   Data           5  uart.o(.rodata.USART1_IRQHandler.abort_key)
-    [Anonymous Symbol]                       0x0800718c   Section        0  uart.o(.rodata.USART1_IRQHandler.abort_key)
-    .L.str                                   0x08007191   Data          14  main.o(.rodata.str1.1)
-    [Anonymous Symbol]                       0x08007191   Section        0  main.o(.rodata.str1.1)
-    .L.str.23                                0x0800719f   Data          17  command_decode.o(.rodata.str1.1)
-    [Anonymous Symbol]                       0x0800719f   Section        0  command_decode.o(.rodata.str1.1)
-    .L.str.41                                0x080071b0   Data          14  command_decode.o(.rodata.str1.1)
-    .L.str.26                                0x080071be   Data          21  command_decode.o(.rodata.str1.1)
-    .L.str.22                                0x080071d3   Data          18  command_decode.o(.rodata.str1.1)
-    .L.str.6                                 0x080071e5   Data          16  command_decode.o(.rodata.str1.1)
-    .L.str.17                                0x080071f5   Data          16  command_decode.o(.rodata.str1.1)
-    .L.str.21                                0x08007205   Data          14  command_decode.o(.rodata.str1.1)
-    .L.str.36                                0x08007213   Data          25  command_decode.o(.rodata.str1.1)
-    .L.str.47                                0x0800722c   Data          18  command_decode.o(.rodata.str1.1)
-    .L.str.46                                0x0800723e   Data          17  command_decode.o(.rodata.str1.1)
-    .L.str.63                                0x0800724f   Data          27  command_decode.o(.rodata.str1.1)
-    .L.str.48                                0x0800725c   Data          14  command_decode.o(.rodata.str1.1)
-    .L.str.56                                0x0800726a   Data          17  command_decode.o(.rodata.str1.1)
-    .L.str.64                                0x0800727b   Data          20  command_decode.o(.rodata.str1.1)
-    .L.str.58                                0x0800728f   Data          16  command_decode.o(.rodata.str1.1)
-    .L.str.38                                0x0800729f   Data          14  command_decode.o(.rodata.str1.1)
-    .L.str.25                                0x080072ad   Data          29  command_decode.o(.rodata.str1.1)
-    .L.str.65                                0x080072ca   Data          22  command_decode.o(.rodata.str1.1)
-    .L.str.30                                0x080072e0   Data          18  command_decode.o(.rodata.str1.1)
-    .L.str.51                                0x080072f2   Data          20  command_decode.o(.rodata.str1.1)
-    .L.str.37                                0x08007306   Data          25  command_decode.o(.rodata.str1.1)
-    .L.str.54                                0x0800731f   Data          17  command_decode.o(.rodata.str1.1)
-    .L.str.24                                0x08007330   Data          19  command_decode.o(.rodata.str1.1)
-    .L.str.57                                0x08007343   Data          18  command_decode.o(.rodata.str1.1)
-    .L.str.55                                0x08007355   Data          13  command_decode.o(.rodata.str1.1)
-    .L.str.49                                0x08007362   Data          16  command_decode.o(.rodata.str1.1)
-    .L.str.35                                0x08007372   Data          25  command_decode.o(.rodata.str1.1)
-    .L.str.66                                0x0800738b   Data          17  command_decode.o(.rodata.str1.1)
-    .L.str.34                                0x0800739c   Data          24  command_decode.o(.rodata.str1.1)
-    .L.str.33                                0x080073b4   Data          23  command_decode.o(.rodata.str1.1)
-    .L.str.52                                0x080073cb   Data          25  command_decode.o(.rodata.str1.1)
-    .L.str.27                                0x080073e4   Data          25  command_decode.o(.rodata.str1.1)
-    .L.str.20                                0x080073fd   Data          16  command_decode.o(.rodata.str1.1)
-    .L.str.5                                 0x0800740d   Data          15  command_decode.o(.rodata.str1.1)
-    .L.str.16                                0x0800741c   Data          15  command_decode.o(.rodata.str1.1)
-    .L.str.62                                0x0800742b   Data          17  command_decode.o(.rodata.str1.1)
-    .L.str                                   0x0800743c   Data          18  command_decode.o(.rodata.str1.1)
-    .L.str.11                                0x0800744e   Data          18  command_decode.o(.rodata.str1.1)
-    .L.str.45                                0x08007460   Data          23  command_decode.o(.rodata.str1.1)
-    .L.str.44                                0x08007477   Data          17  command_decode.o(.rodata.str1.1)
-    .L.str.10                                0x08007488   Data          20  command_decode.o(.rodata.str1.1)
-    .L.str.19                                0x0800749c   Data          20  command_decode.o(.rodata.str1.1)
-    .L.str.4                                 0x080074b0   Data          21  command_decode.o(.rodata.str1.1)
-    .L.str.15                                0x080074c5   Data          21  command_decode.o(.rodata.str1.1)
-    .L.str.3                                 0x080074da   Data          21  command_decode.o(.rodata.str1.1)
-    .L.str.14                                0x080074ef   Data          21  command_decode.o(.rodata.str1.1)
-    .L.str.2                                 0x08007504   Data          21  command_decode.o(.rodata.str1.1)
-    .L.str.13                                0x08007519   Data          21  command_decode.o(.rodata.str1.1)
-    .L.str.53                                0x0800752e   Data          24  command_decode.o(.rodata.str1.1)
-    .L.str.1                                 0x08007546   Data          22  command_decode.o(.rodata.str1.1)
-    .L.str.12                                0x0800755c   Data          22  command_decode.o(.rodata.str1.1)
-    .L.str.7                                 0x08007572   Data          17  command_decode.o(.rodata.str1.1)
-    .L.str.18                                0x08007583   Data          17  command_decode.o(.rodata.str1.1)
-    .L.str.50                                0x08007594   Data          16  command_decode.o(.rodata.str1.1)
-    .L.str.43                                0x080075a4   Data           8  command_decode.o(.rodata.str1.1)
-    .L.str.42                                0x080075ac   Data           7  command_decode.o(.rodata.str1.1)
-    .L.str.40                                0x080075b3   Data           4  command_decode.o(.rodata.str1.1)
-    .L.str.32                                0x080075b7   Data           6  command_decode.o(.rodata.str1.1)
-    .L.str.31                                0x080075bd   Data           5  command_decode.o(.rodata.str1.1)
-    .L.str.9                                 0x080075c2   Data           4  command_decode.o(.rodata.str1.1)
-    .L.str.39                                0x080075c6   Data           4  command_decode.o(.rodata.str1.1)
-    .L.str.8                                 0x080075ca   Data           3  command_decode.o(.rodata.str1.1)
-    .L.str.29                                0x080075cd   Data           5  command_decode.o(.rodata.str1.1)
-    .L.str.59                                0x080075d2   Data           5  command_decode.o(.rodata.str1.1)
-    .L.str.28                                0x080075d7   Data           6  command_decode.o(.rodata.str1.1)
-    .L.str.7                                 0x080075dd   Data          31  measure.o(.rodata.str1.1)
-    [Anonymous Symbol]                       0x080075dd   Section        0  measure.o(.rodata.str1.1)
-    .L.str.5                                 0x080075fc   Data          11  measure.o(.rodata.str1.1)
-    .L.str.3                                 0x08007607   Data          15  measure.o(.rodata.str1.1)
-    .L.str.6                                 0x08007616   Data          18  measure.o(.rodata.str1.1)
-    .L.str.16                                0x08007628   Data          15  measure.o(.rodata.str1.1)
-    .L.str.15                                0x08007637   Data          25  measure.o(.rodata.str1.1)
-    .L.str.1                                 0x0800764d   Data           3  measure.o(.rodata.str1.1)
-    .L.str.10                                0x08007650   Data          45  measure.o(.rodata.str1.1)
-    .L.str.9                                 0x0800767d   Data          49  measure.o(.rodata.str1.1)
-    .L.str.8                                 0x080076ae   Data          43  measure.o(.rodata.str1.1)
-    .L.str                                   0x080076d9   Data          39  measure.o(.rodata.str1.1)
-    .L.str.14                                0x08007700   Data          46  measure.o(.rodata.str1.1)
-    .L.str.12                                0x0800772e   Data           6  measure.o(.rodata.str1.1)
-    .L.str.11                                0x08007734   Data           8  measure.o(.rodata.str1.1)
-    .L.str.4                                 0x0800773c   Data           7  measure.o(.rodata.str1.1)
-    .L.str.2                                 0x08007743   Data           8  measure.o(.rodata.str1.1)
-    .L.str.1                                 0x0800774b   Data          20  send_data.o(.rodata.str1.1)
-    [Anonymous Symbol]                       0x0800774b   Section        0  send_data.o(.rodata.str1.1)
-    .L.str.13                                0x08007756   Data           9  send_data.o(.rodata.str1.1)
-    .L.str                                   0x0800775f   Data         140  send_data.o(.rodata.str1.1)
-    .L.str.60                                0x080077ef   Data           5  send_data.o(.rodata.str1.1)
-    .L.str.61                                0x080077f8   Data          10  send_data.o(.rodata.str1.1)
-    type_names                               0x08007804   Data          20  send_data.o(.rodata.type_names)
-    [Anonymous Symbol]                       0x08007804   Section        0  send_data.o(.rodata.type_names)
-    c$$dinf                                  0x08007838   Section        8  fpconst.o(c$$dinf)
-    c$$dmax                                  0x08007840   Section        8  fpconst.o(c$$dmax)
-    locale$$data                             0x08007848   Section      272  lc_ctype_c.o(locale$$data)
-    __lcctype_c_name                         0x0800784c   Data           2  lc_ctype_c.o(locale$$data)
-    __lcctype_c_start                        0x08007854   Data           0  lc_ctype_c.o(locale$$data)
-    __lcctype_c_end                          0x08007958   Data           0  lc_ctype_c.o(locale$$data)
-    locale$$data                             0x08007958   Section       28  lc_numeric_c.o(locale$$data)
-    __lcnum_c_name                           0x0800795c   Data           2  lc_numeric_c.o(locale$$data)
-    __lcnum_c_start                          0x08007964   Data           0  lc_numeric_c.o(locale$$data)
-    __lcnum_c_point                          0x08007970   Data           0  lc_numeric_c.o(locale$$data)
-    __lcnum_c_thousands                      0x08007972   Data           0  lc_numeric_c.o(locale$$data)
-    __lcnum_c_grouping                       0x08007973   Data           0  lc_numeric_c.o(locale$$data)
-    __lcnum_c_end                            0x08007974   Data           0  lc_numeric_c.o(locale$$data)
+    [Anonymous Symbol]                       0x08003edc   Section        0  main.o(.text.main)
+    [Anonymous Symbol]                       0x08004024   Section        0  settings.o(.text.measure_prepare)
+    [Anonymous Symbol]                       0x08004078   Section        0  timer.o(.text.millis)
+    msm_calc_q24                             0x08004085   Thumb Code   170  measure.o(.text.msm_calc_q24)
+    [Anonymous Symbol]                       0x08004084   Section        0  measure.o(.text.msm_calc_q24)
+    msm_count_points                         0x08004131   Thumb Code   116  measure.o(.text.msm_count_points)
+    [Anonymous Symbol]                       0x08004130   Section        0  measure.o(.text.msm_count_points)
+    msm_measure                              0x080041a5   Thumb Code   646  measure.o(.text.msm_measure)
+    [Anonymous Symbol]                       0x080041a4   Section        0  measure.o(.text.msm_measure)
+    msm_next_time                            0x0800442d   Thumb Code    78  measure.o(.text.msm_next_time)
+    [Anonymous Symbol]                       0x0800442c   Section        0  measure.o(.text.msm_next_time)
+    msm_read_on                              0x0800447d   Thumb Code    66  measure.o(.text.msm_read_on)
+    [Anonymous Symbol]                       0x0800447c   Section        0  measure.o(.text.msm_read_on)
+    msm_recovery_ms                          0x080044c1   Thumb Code    40  measure.o(.text.msm_recovery_ms)
+    [Anonymous Symbol]                       0x080044c0   Section        0  measure.o(.text.msm_recovery_ms)
+    msm_stop_us                              0x080044e9   Thumb Code    44  measure.o(.text.msm_stop_us)
+    [Anonymous Symbol]                       0x080044e8   Section        0  measure.o(.text.msm_stop_us)
+    msm_tim_load                             0x08004515   Thumb Code   136  measure.o(.text.msm_tim_load)
+    [Anonymous Symbol]                       0x08004514   Section        0  measure.o(.text.msm_tim_load)
+    msm_tim_start                            0x0800459d   Thumb Code   144  measure.o(.text.msm_tim_start)
+    [Anonymous Symbol]                       0x0800459c   Section        0  measure.o(.text.msm_tim_start)
+    msm_tim_wait                             0x0800462d   Thumb Code    74  measure.o(.text.msm_tim_wait)
+    [Anonymous Symbol]                       0x0800462c   Section        0  measure.o(.text.msm_tim_wait)
+    [Anonymous Symbol]                       0x08004678   Section        0  timer.o(.text.ow_delay_us)
+    ow_in                                    0x080046b1   Thumb Code    50  temp.o(.text.ow_in)
+    [Anonymous Symbol]                       0x080046b0   Section        0  temp.o(.text.ow_in)
+    ow_out                                   0x080046e5   Thumb Code    50  temp.o(.text.ow_out)
+    [Anonymous Symbol]                       0x080046e4   Section        0  temp.o(.text.ow_out)
+    ow_read_bit                              0x08004719   Thumb Code    74  temp.o(.text.ow_read_bit)
+    [Anonymous Symbol]                       0x08004718   Section        0  temp.o(.text.ow_read_bit)
+    [Anonymous Symbol]                       0x08004764   Section        0  temp.o(.text.ow_read_byte)
+    ow_reset                                 0x080047a9   Thumb Code    84  temp.o(.text.ow_reset)
+    [Anonymous Symbol]                       0x080047a8   Section        0  temp.o(.text.ow_reset)
+    [Anonymous Symbol]                       0x080047fc   Section        0  timer.o(.text.ow_timer_init)
+    ow_write_bit                             0x08004841   Thumb Code    72  temp.o(.text.ow_write_bit)
+    [Anonymous Symbol]                       0x08004840   Section        0  temp.o(.text.ow_write_bit)
+    [Anonymous Symbol]                       0x08004888   Section        0  temp.o(.text.ow_write_byte)
+    [Anonymous Symbol]                       0x080048c8   Section        0  relai.o(.text.reset_GND_Relai)
+    [Anonymous Symbol]                       0x080048ec   Section        0  send_data.o(.text.send_measure_buffer)
+    [Anonymous Symbol]                       0x08004960   Section        0  send_data.o(.text.send_measure_header)
+    [Anonymous Symbol]                       0x080049f8   Section        0  relai.o(.text.set_GND_Relai)
+    set_default_params                       0x08004a1d   Thumb Code   330  main.o(.text.set_default_params)
+    [Anonymous Symbol]                       0x08004a1c   Section        0  main.o(.text.set_default_params)
+    [Anonymous Symbol]                       0x08004b68   Section        0  relai.o(.text.set_range_100k)
+    [Anonymous Symbol]                       0x08004b94   Section        0  relai.o(.text.set_range_10meg)
+    [Anonymous Symbol]                       0x08004bc4   Section        0  uart.o(.text.set_up_uart1)
+    [Anonymous Symbol]                       0x08004c60   Section        0  spi.o(.text.spi1_init)
+    [Anonymous Symbol]                       0x08004cd8   Section        0  spi.o(.text.spi1_mode)
+    [Anonymous Symbol]                       0x08004d68   Section        0  dma.o(.text.spi1_rx_dma_init)
+    [Anonymous Symbol]                       0x08004dc8   Section        0  spi.o(.text.spi1_set_baud)
+    [Anonymous Symbol]                       0x08004e1c   Section        0  spi.o(.text.spi1_transfer16)
+    [Anonymous Symbol]                       0x08004e5c   Section        0  spi.o(.text.spi1_transfer8)
+    [Anonymous Symbol]                       0x08004ec8   Section        0  dma.o(.text.spi1_tx_dma)
+    [Anonymous Symbol]                       0x08004f10   Section        0  dma.o(.text.spi1_tx_dma_init)
+    [Anonymous Symbol]                       0x08004f70   Section        0  measure.o(.text.stress)
+    stress_on                                0x08005081   Thumb Code    58  measure.o(.text.stress_on)
+    [Anonymous Symbol]                       0x08005080   Section        0  measure.o(.text.stress_on)
+    stress_wait_ms                           0x080050bd   Thumb Code    84  measure.o(.text.stress_wait_ms)
+    [Anonymous Symbol]                       0x080050bc   Section        0  measure.o(.text.stress_wait_ms)
+    [Anonymous Symbol]                       0x08005110   Section        0  timer.o(.text.systick_init)
+    [Anonymous Symbol]                       0x08005130   Section        0  timer.o(.text.tim3_init)
+    [Anonymous Symbol]                       0x08005178   Section        0  timer.o(.text.tim3_set_period)
+    [Anonymous Symbol]                       0x08005214   Section        0  timer.o(.text.tim3_start)
+    [Anonymous Symbol]                       0x08005248   Section        0  timer.o(.text.tim3_stop)
+    [Anonymous Symbol]                       0x0800525c   Section        0  timer.o(.text.tim3_wait)
+    [Anonymous Symbol]                       0x080052a8   Section        0  measure.o(.text.transient)
+    transient_stream                         0x0800542d   Thumb Code   678  measure.o(.text.transient_stream)
+    [Anonymous Symbol]                       0x0800542c   Section        0  measure.o(.text.transient_stream)
+    [Anonymous Symbol]                       0x080056d4   Section        0  uart.o(.text.uart1_Rx_Interupt)
+    [Anonymous Symbol]                       0x0800570c   Section        0  uart.o(.text.uart1_set_baud)
+    [Anonymous Symbol]                       0x08005738   Section        0  uart.o(.text.uart1_tx_dma_busy)
+    [Anonymous Symbol]                       0x08005768   Section        0  uart.o(.text.uart1_tx_dma_init)
+    [Anonymous Symbol]                       0x080057ac   Section        0  uart.o(.text.uart1_tx_dma_start)
+    [Anonymous Symbol]                       0x080057f0   Section        0  uart.o(.text.uart1_tx_dma_wait)
+    [Anonymous Symbol]                       0x08005818   Section        0  uart.o(.text.uart_get_string)
+    [Anonymous Symbol]                       0x08005850   Section        0  uart.o(.text.uart_put_char)
+    [Anonymous Symbol]                       0x08005880   Section        0  uart.o(.text.uart_put_string)
+    [Anonymous Symbol]                       0x080058a4   Section        0  uart.o(.text.uart_put_u32)
+    [Anonymous Symbol]                       0x08005918   Section        0  uart.o(.text.uart_string_received)
+    [Anonymous Symbol]                       0x08005928   Section        0  timer.o(.text.wait_ms)
+    [Anonymous Symbol]                       0x08005950   Section        0  measure.o(.text.wait_temp_equi)
+    [Anonymous Symbol]                       0x08005a90   Section        0  timer.o(.text.wait_us)
+    CL$$btod_d2e                             0x08005ab6   Section       62  btod.o(CL$$btod_d2e)
+    CL$$btod_d2e_denorm_low                  0x08005af4   Section       70  btod.o(CL$$btod_d2e_denorm_low)
+    CL$$btod_d2e_norm_op1                    0x08005b3a   Section       96  btod.o(CL$$btod_d2e_norm_op1)
+    CL$$btod_div_common                      0x08005b9c   Section      824  btod.o(CL$$btod_div_common)
+    CL$$btod_e2d                             0x08005ed4   Section      132  btod.o(CL$$btod_e2d)
+    CL$$btod_e2e                             0x08005f58   Section      220  btod.o(CL$$btod_e2e)
+    CL$$btod_ediv                            0x08006034   Section       42  btod.o(CL$$btod_ediv)
+    CL$$btod_edivd                           0x0800605e   Section       42  btod.o(CL$$btod_edivd)
+    CL$$btod_emul                            0x08006088   Section       42  btod.o(CL$$btod_emul)
+    CL$$btod_emuld                           0x080060b2   Section       42  btod.o(CL$$btod_emuld)
+    CL$$btod_mult_common                     0x080060dc   Section      580  btod.o(CL$$btod_mult_common)
+    i.__ARM_fpclassify                       0x08006320   Section        0  fpclassify.o(i.__ARM_fpclassify)
+    i.__mathlib_dbl_overflow                 0x08006348   Section        0  dunder.o(i.__mathlib_dbl_overflow)
+    i.__mathlib_dbl_underflow                0x08006358   Section        0  dunder.o(i.__mathlib_dbl_underflow)
+    i.__mathlib_narrow                       0x08006368   Section        0  narrow.o(i.__mathlib_narrow)
+    i.__mathlib_tofloat                      0x08006378   Section        0  narrow.o(i.__mathlib_tofloat)
+    i.__support_ldexp                        0x08006434   Section        0  ldexp.o(i.__support_ldexp)
+    i._is_digit                              0x0800644a   Section        0  __printf_wp.o(i._is_digit)
+    i.atof                                   0x08006458   Section        0  atof.o(i.atof)
+    i.frexp                                  0x08006484   Section        0  frexp.o(i.frexp)
+    i.ldexp                                  0x080064dc   Section        0  ldexp.o(i.ldexp)
+    locale$$code                             0x08006550   Section       44  lc_ctype_c.o(locale$$code)
+    locale$$code                             0x0800657c   Section       44  lc_numeric_c.o(locale$$code)
+    x$fpl$d2f                                0x080065a8   Section       98  d2f.o(x$fpl$d2f)
+    x$fpl$dcheck1                            0x0800660c   Section       16  dcheck1.o(x$fpl$dcheck1)
+    x$fpl$dcmpinf                            0x0800661c   Section       24  dcmpi.o(x$fpl$dcmpinf)
+    x$fpl$deqf                               0x08006634   Section      120  deqf.o(x$fpl$deqf)
+    x$fpl$dleqf                              0x080066ac   Section      120  dleqf.o(x$fpl$dleqf)
+    x$fpl$dnaninf                            0x08006724   Section      156  dnaninf.o(x$fpl$dnaninf)
+    x$fpl$dretinf                            0x080067c0   Section       12  dretinf.o(x$fpl$dretinf)
+    x$fpl$drleqf                             0x080067cc   Section      108  drleqf.o(x$fpl$drleqf)
+    x$fpl$f2d                                0x08006838   Section       86  f2d.o(x$fpl$f2d)
+    x$fpl$fadd                               0x08006890   Section      196  faddsub_clz.o(x$fpl$fadd)
+    _fadd1                                   0x0800689f   Thumb Code     0  faddsub_clz.o(x$fpl$fadd)
+    x$fpl$fcmp                               0x08006954   Section       84  fcmp.o(x$fpl$fcmp)
+    x$fpl$fcmpinf                            0x080069a8   Section       24  fcmpi.o(x$fpl$fcmpinf)
+    _fdiv1                                   0x080069c1   Thumb Code     0  fdiv.o(x$fpl$fdiv)
+    x$fpl$fdiv                               0x080069c0   Section      388  fdiv.o(x$fpl$fdiv)
+    x$fpl$feqf                               0x08006b44   Section      104  feqf.o(x$fpl$feqf)
+    x$fpl$ffix                               0x08006bac   Section       54  ffix.o(x$fpl$ffix)
+    x$fpl$ffixu                              0x08006be4   Section       62  ffixu.o(x$fpl$ffixu)
+    x$fpl$fflt                               0x08006c24   Section       48  fflt_clz.o(x$fpl$fflt)
+    x$fpl$ffltu                              0x08006c54   Section       38  fflt_clz.o(x$fpl$ffltu)
+    x$fpl$fgeqf                              0x08006c7c   Section      104  fgeqf.o(x$fpl$fgeqf)
+    x$fpl$fleqf                              0x08006ce4   Section      104  fleqf.o(x$fpl$fleqf)
+    x$fpl$fmul                               0x08006d4c   Section      258  fmul.o(x$fpl$fmul)
+    x$fpl$fnaninf                            0x08006e4e   Section      140  fnaninf.o(x$fpl$fnaninf)
+    x$fpl$fretinf                            0x08006eda   Section       10  fretinf.o(x$fpl$fretinf)
+    x$fpl$fsub                               0x08006ee4   Section      234  faddsub_clz.o(x$fpl$fsub)
+    _fsub1                                   0x08006ef3   Thumb Code     0  faddsub_clz.o(x$fpl$fsub)
+    x$fpl$ieeestatus                         0x08006fce   Section        6  istatus.o(x$fpl$ieeestatus)
+    x$fpl$printf1                            0x08006fd4   Section        4  printf1.o(x$fpl$printf1)
+    x$fpl$printf2                            0x08006fd8   Section        4  printf2.o(x$fpl$printf2)
+    x$fpl$retnan                             0x08006fdc   Section      100  retnan.o(x$fpl$retnan)
+    x$fpl$scalbn                             0x08007040   Section       92  scalbn.o(x$fpl$scalbn)
+    x$fpl$scanf1                             0x0800709c   Section        4  scanf1.o(x$fpl$scanf1)
+    x$fpl$scanf2                             0x080070a0   Section        8  scanf2.o(x$fpl$scanf2)
+    x$fpl$trapveneer                         0x080070a8   Section       48  trapv.o(x$fpl$trapveneer)
+    initial_mbstate                          0x080070d8   Data           8  _printf_wctomb.o(.constdata)
+    .constdata                               0x080070d8   Section        8  _printf_wctomb.o(.constdata)
+    x$fpl$usenofp                            0x080070d8   Section        0  usenofp.o(x$fpl$usenofp)
+    uc_hextab                                0x080070e0   Data          20  _printf_hex_int_ll_ptr.o(.constdata)
+    .constdata                               0x080070e0   Section       40  _printf_hex_int_ll_ptr.o(.constdata)
+    lc_hextab                                0x080070f4   Data          20  _printf_hex_int_ll_ptr.o(.constdata)
+    maptable                                 0x08007108   Data          17  __printf_flags_ss_wp.o(.constdata)
+    .constdata                               0x08007108   Section       17  __printf_flags_ss_wp.o(.constdata)
+    lc_hextab                                0x08007119   Data          19  _printf_fp_hex.o(.constdata)
+    .constdata                               0x08007119   Section       38  _printf_fp_hex.o(.constdata)
+    uc_hextab                                0x0800712c   Data          19  _printf_fp_hex.o(.constdata)
+    tenpwrs_x                                0x08007140   Data          60  bigflt0.o(.constdata)
+    .constdata                               0x08007140   Section      148  bigflt0.o(.constdata)
+    tenpwrs_i                                0x0800717c   Data          64  bigflt0.o(.constdata)
+    USART1_IRQHandler.abort_key              0x080071d4   Data           5  uart.o(.rodata.USART1_IRQHandler.abort_key)
+    [Anonymous Symbol]                       0x080071d4   Section        0  uart.o(.rodata.USART1_IRQHandler.abort_key)
+    .L.str                                   0x080071d9   Data          14  main.o(.rodata.str1.1)
+    [Anonymous Symbol]                       0x080071d9   Section        0  main.o(.rodata.str1.1)
+    .L.str.23                                0x080071e7   Data          17  command_decode.o(.rodata.str1.1)
+    [Anonymous Symbol]                       0x080071e7   Section        0  command_decode.o(.rodata.str1.1)
+    .L.str.41                                0x080071f8   Data          14  command_decode.o(.rodata.str1.1)
+    .L.str.26                                0x08007206   Data          21  command_decode.o(.rodata.str1.1)
+    .L.str.22                                0x0800721b   Data          18  command_decode.o(.rodata.str1.1)
+    .L.str.6                                 0x0800722d   Data          16  command_decode.o(.rodata.str1.1)
+    .L.str.17                                0x0800723d   Data          16  command_decode.o(.rodata.str1.1)
+    .L.str.21                                0x0800724d   Data          14  command_decode.o(.rodata.str1.1)
+    .L.str.36                                0x0800725b   Data          25  command_decode.o(.rodata.str1.1)
+    .L.str.47                                0x08007274   Data          18  command_decode.o(.rodata.str1.1)
+    .L.str.46                                0x08007286   Data          17  command_decode.o(.rodata.str1.1)
+    .L.str.63                                0x08007297   Data          27  command_decode.o(.rodata.str1.1)
+    .L.str.48                                0x080072a4   Data          14  command_decode.o(.rodata.str1.1)
+    .L.str.56                                0x080072b2   Data          17  command_decode.o(.rodata.str1.1)
+    .L.str.64                                0x080072c3   Data          20  command_decode.o(.rodata.str1.1)
+    .L.str.58                                0x080072d7   Data          16  command_decode.o(.rodata.str1.1)
+    .L.str.38                                0x080072e7   Data          14  command_decode.o(.rodata.str1.1)
+    .L.str.25                                0x080072f5   Data          29  command_decode.o(.rodata.str1.1)
+    .L.str.65                                0x08007312   Data          22  command_decode.o(.rodata.str1.1)
+    .L.str.30                                0x08007328   Data          18  command_decode.o(.rodata.str1.1)
+    .L.str.51                                0x0800733a   Data          20  command_decode.o(.rodata.str1.1)
+    .L.str.37                                0x0800734e   Data          25  command_decode.o(.rodata.str1.1)
+    .L.str.54                                0x08007367   Data          17  command_decode.o(.rodata.str1.1)
+    .L.str.24                                0x08007378   Data          19  command_decode.o(.rodata.str1.1)
+    .L.str.57                                0x0800738b   Data          18  command_decode.o(.rodata.str1.1)
+    .L.str.55                                0x0800739d   Data          13  command_decode.o(.rodata.str1.1)
+    .L.str.49                                0x080073aa   Data          16  command_decode.o(.rodata.str1.1)
+    .L.str.35                                0x080073ba   Data          25  command_decode.o(.rodata.str1.1)
+    .L.str.66                                0x080073d3   Data          17  command_decode.o(.rodata.str1.1)
+    .L.str.34                                0x080073e4   Data          24  command_decode.o(.rodata.str1.1)
+    .L.str.33                                0x080073fc   Data          23  command_decode.o(.rodata.str1.1)
+    .L.str.52                                0x08007413   Data          25  command_decode.o(.rodata.str1.1)
+    .L.str.27                                0x0800742c   Data          25  command_decode.o(.rodata.str1.1)
+    .L.str.20                                0x08007445   Data          16  command_decode.o(.rodata.str1.1)
+    .L.str.5                                 0x08007455   Data          15  command_decode.o(.rodata.str1.1)
+    .L.str.16                                0x08007464   Data          15  command_decode.o(.rodata.str1.1)
+    .L.str.62                                0x08007473   Data          17  command_decode.o(.rodata.str1.1)
+    .L.str                                   0x08007484   Data          18  command_decode.o(.rodata.str1.1)
+    .L.str.11                                0x08007496   Data          18  command_decode.o(.rodata.str1.1)
+    .L.str.45                                0x080074a8   Data          23  command_decode.o(.rodata.str1.1)
+    .L.str.44                                0x080074bf   Data          17  command_decode.o(.rodata.str1.1)
+    .L.str.10                                0x080074d0   Data          20  command_decode.o(.rodata.str1.1)
+    .L.str.19                                0x080074e4   Data          20  command_decode.o(.rodata.str1.1)
+    .L.str.4                                 0x080074f8   Data          21  command_decode.o(.rodata.str1.1)
+    .L.str.15                                0x0800750d   Data          21  command_decode.o(.rodata.str1.1)
+    .L.str.3                                 0x08007522   Data          21  command_decode.o(.rodata.str1.1)
+    .L.str.14                                0x08007537   Data          21  command_decode.o(.rodata.str1.1)
+    .L.str.2                                 0x0800754c   Data          21  command_decode.o(.rodata.str1.1)
+    .L.str.13                                0x08007561   Data          21  command_decode.o(.rodata.str1.1)
+    .L.str.53                                0x08007576   Data          24  command_decode.o(.rodata.str1.1)
+    .L.str.1                                 0x0800758e   Data          22  command_decode.o(.rodata.str1.1)
+    .L.str.12                                0x080075a4   Data          22  command_decode.o(.rodata.str1.1)
+    .L.str.7                                 0x080075ba   Data          17  command_decode.o(.rodata.str1.1)
+    .L.str.18                                0x080075cb   Data          17  command_decode.o(.rodata.str1.1)
+    .L.str.50                                0x080075dc   Data          16  command_decode.o(.rodata.str1.1)
+    .L.str.43                                0x080075ec   Data           8  command_decode.o(.rodata.str1.1)
+    .L.str.42                                0x080075f4   Data           7  command_decode.o(.rodata.str1.1)
+    .L.str.40                                0x080075fb   Data           4  command_decode.o(.rodata.str1.1)
+    .L.str.32                                0x080075ff   Data           6  command_decode.o(.rodata.str1.1)
+    .L.str.31                                0x08007605   Data           5  command_decode.o(.rodata.str1.1)
+    .L.str.9                                 0x0800760a   Data           4  command_decode.o(.rodata.str1.1)
+    .L.str.39                                0x0800760e   Data           4  command_decode.o(.rodata.str1.1)
+    .L.str.8                                 0x08007612   Data           3  command_decode.o(.rodata.str1.1)
+    .L.str.29                                0x08007615   Data           5  command_decode.o(.rodata.str1.1)
+    .L.str.59                                0x0800761a   Data           5  command_decode.o(.rodata.str1.1)
+    .L.str.28                                0x0800761f   Data           6  command_decode.o(.rodata.str1.1)
+    .L.str.7                                 0x08007625   Data          31  measure.o(.rodata.str1.1)
+    [Anonymous Symbol]                       0x08007625   Section        0  measure.o(.rodata.str1.1)
+    .L.str.5                                 0x08007644   Data          11  measure.o(.rodata.str1.1)
+    .L.str.3                                 0x0800764f   Data          15  measure.o(.rodata.str1.1)
+    .L.str.6                                 0x0800765e   Data          18  measure.o(.rodata.str1.1)
+    .L.str.16                                0x08007670   Data          15  measure.o(.rodata.str1.1)
+    .L.str.15                                0x0800767f   Data          25  measure.o(.rodata.str1.1)
+    .L.str.1                                 0x08007695   Data           3  measure.o(.rodata.str1.1)
+    .L.str.10                                0x08007698   Data          45  measure.o(.rodata.str1.1)
+    .L.str.9                                 0x080076c5   Data          49  measure.o(.rodata.str1.1)
+    .L.str.8                                 0x080076f6   Data          43  measure.o(.rodata.str1.1)
+    .L.str                                   0x08007721   Data          39  measure.o(.rodata.str1.1)
+    .L.str.14                                0x08007748   Data          46  measure.o(.rodata.str1.1)
+    .L.str.12                                0x08007776   Data           6  measure.o(.rodata.str1.1)
+    .L.str.11                                0x0800777c   Data           8  measure.o(.rodata.str1.1)
+    .L.str.4                                 0x08007784   Data           7  measure.o(.rodata.str1.1)
+    .L.str.2                                 0x0800778b   Data           8  measure.o(.rodata.str1.1)
+    .L.str.1                                 0x08007793   Data          20  send_data.o(.rodata.str1.1)
+    [Anonymous Symbol]                       0x08007793   Section        0  send_data.o(.rodata.str1.1)
+    .L.str.13                                0x0800779e   Data           9  send_data.o(.rodata.str1.1)
+    .L.str                                   0x080077a7   Data         140  send_data.o(.rodata.str1.1)
+    .L.str.60                                0x08007837   Data           5  send_data.o(.rodata.str1.1)
+    .L.str.61                                0x08007840   Data          10  send_data.o(.rodata.str1.1)
+    type_names                               0x0800784c   Data          20  send_data.o(.rodata.type_names)
+    [Anonymous Symbol]                       0x0800784c   Section        0  send_data.o(.rodata.type_names)
+    c$$dinf                                  0x08007880   Section        8  fpconst.o(c$$dinf)
+    c$$dmax                                  0x08007888   Section        8  fpconst.o(c$$dmax)
+    locale$$data                             0x08007890   Section      272  lc_ctype_c.o(locale$$data)
+    __lcctype_c_name                         0x08007894   Data           2  lc_ctype_c.o(locale$$data)
+    __lcctype_c_start                        0x0800789c   Data           0  lc_ctype_c.o(locale$$data)
+    __lcctype_c_end                          0x080079a0   Data           0  lc_ctype_c.o(locale$$data)
+    locale$$data                             0x080079a0   Section       28  lc_numeric_c.o(locale$$data)
+    __lcnum_c_name                           0x080079a4   Data           2  lc_numeric_c.o(locale$$data)
+    __lcnum_c_start                          0x080079ac   Data           0  lc_numeric_c.o(locale$$data)
+    __lcnum_c_point                          0x080079b8   Data           0  lc_numeric_c.o(locale$$data)
+    __lcnum_c_thousands                      0x080079ba   Data           0  lc_numeric_c.o(locale$$data)
+    __lcnum_c_grouping                       0x080079bb   Data           0  lc_numeric_c.o(locale$$data)
+    __lcnum_c_end                            0x080079bc   Data           0  lc_numeric_c.o(locale$$data)
     .bss                                     0x20000008   Section       96  libspace.o(.bss)
     USART1_IRQHandler.abort_match            0x20000068   Data           1  uart.o(.bss.USART1_IRQHandler.abort_match)
     [Anonymous Symbol]                       0x20000068   Section        0  uart.o(.bss.USART1_IRQHandler.abort_match)
@@ -1755,9 +1756,9 @@ Image Symbol Table
     [Anonymous Symbol]                       0x20004135   Section        0  uart.o(.bss.uart_rx_index)
     Heap_Mem                                 0x20004138   Data         512  startup_stm32f10x_md.o(HEAP)
     HEAP                                     0x20004138   Section      512  startup_stm32f10x_md.o(HEAP)
-    Stack_Mem                                0x20004338   Data        1024  startup_stm32f10x_md.o(STACK)
-    STACK                                    0x20004338   Section     1024  startup_stm32f10x_md.o(STACK)
-    __initial_sp                             0x20004738   Data           0  startup_stm32f10x_md.o(STACK)
+    Stack_Mem                                0x20004338   Data        2048  startup_stm32f10x_md.o(STACK)
+    STACK                                    0x20004338   Section     2048  startup_stm32f10x_md.o(STACK)
+    __initial_sp                             0x20004b38   Data           0  startup_stm32f10x_md.o(STACK)
 
     Global Symbols
 
@@ -2022,143 +2023,144 @@ Image Symbol Table
     delay_ms_abortable                       0x08002e71   Thumb Code    66  timer.o(.text.delay_ms_abortable)
     get_Decode_Parameter                     0x08002eb5   Thumb Code  3416  command_decode.o(.text.get_Decode_Parameter)
     get_temp                                 0x08003c5d   Thumb Code   152  temp.o(.text.get_temp)
-    init_all                                 0x08003e09   Thumb Code   206  main.o(.text.init_all)
-    main                                     0x08003ed9   Thumb Code   328  main.o(.text.main)
-    measure_prepare                          0x08004021   Thumb Code    82  settings.o(.text.measure_prepare)
-    millis                                   0x08004075   Thumb Code    12  timer.o(.text.millis)
-    ow_delay_us                              0x08004675   Thumb Code    56  timer.o(.text.ow_delay_us)
-    ow_read_byte                             0x08004761   Thumb Code    68  temp.o(.text.ow_read_byte)
-    ow_timer_init                            0x080047f9   Thumb Code    66  timer.o(.text.ow_timer_init)
-    ow_write_byte                            0x08004885   Thumb Code    62  temp.o(.text.ow_write_byte)
-    reset_GND_Relai                          0x080048c5   Thumb Code    34  relai.o(.text.reset_GND_Relai)
-    send_measure_buffer                      0x080048e9   Thumb Code   114  send_data.o(.text.send_measure_buffer)
-    send_measure_header                      0x0800495d   Thumb Code   152  send_data.o(.text.send_measure_header)
-    set_GND_Relai                            0x080049f5   Thumb Code    34  relai.o(.text.set_GND_Relai)
-    set_range_100k                           0x08004b65   Thumb Code    44  relai.o(.text.set_range_100k)
-    set_range_10meg                          0x08004b91   Thumb Code    48  relai.o(.text.set_range_10meg)
-    set_up_uart1                             0x08004bc1   Thumb Code   154  uart.o(.text.set_up_uart1)
-    spi1_init                                0x08004c5d   Thumb Code   118  spi.o(.text.spi1_init)
-    spi1_mode                                0x08004cd5   Thumb Code   142  spi.o(.text.spi1_mode)
-    spi1_rx_dma_init                         0x08004d65   Thumb Code    96  dma.o(.text.spi1_rx_dma_init)
-    spi1_set_baud                            0x08004dc5   Thumb Code    84  spi.o(.text.spi1_set_baud)
-    spi1_transfer16                          0x08004e19   Thumb Code    64  spi.o(.text.spi1_transfer16)
-    spi1_transfer8                           0x08004e59   Thumb Code   106  spi.o(.text.spi1_transfer8)
-    spi1_tx_dma                              0x08004ec5   Thumb Code    72  dma.o(.text.spi1_tx_dma)
-    spi1_tx_dma_init                         0x08004f0d   Thumb Code    96  dma.o(.text.spi1_tx_dma_init)
-    stress                                   0x08004f6d   Thumb Code   270  measure.o(.text.stress)
-    systick_init                             0x0800510d   Thumb Code    32  timer.o(.text.systick_init)
-    tim3_init                                0x0800512d   Thumb Code    70  timer.o(.text.tim3_init)
-    tim3_set_period                          0x08005175   Thumb Code   154  timer.o(.text.tim3_set_period)
-    tim3_start                               0x08005211   Thumb Code    52  timer.o(.text.tim3_start)
-    tim3_stop                                0x08005245   Thumb Code    18  timer.o(.text.tim3_stop)
-    tim3_wait                                0x08005259   Thumb Code    76  timer.o(.text.tim3_wait)
-    transient                                0x080052a5   Thumb Code   388  measure.o(.text.transient)
-    uart1_Rx_Interupt                        0x080056d1   Thumb Code    56  uart.o(.text.uart1_Rx_Interupt)
-    uart1_set_baud                           0x08005709   Thumb Code    42  uart.o(.text.uart1_set_baud)
-    uart1_tx_dma_busy                        0x08005735   Thumb Code    48  uart.o(.text.uart1_tx_dma_busy)
-    uart1_tx_dma_start                       0x08005765   Thumb Code    68  uart.o(.text.uart1_tx_dma_start)
-    uart1_tx_dma_wait                        0x080057a9   Thumb Code    38  uart.o(.text.uart1_tx_dma_wait)
-    uart_get_string                          0x080057d1   Thumb Code    54  uart.o(.text.uart_get_string)
-    uart_put_char                            0x08005809   Thumb Code    46  uart.o(.text.uart_put_char)
-    uart_put_string                          0x08005839   Thumb Code    34  uart.o(.text.uart_put_string)
-    uart_put_u32                             0x0800585d   Thumb Code   116  uart.o(.text.uart_put_u32)
-    uart_string_received                     0x080058d1   Thumb Code    16  uart.o(.text.uart_string_received)
-    wait_ms                                  0x080058e1   Thumb Code    40  timer.o(.text.wait_ms)
-    wait_temp_equi                           0x08005909   Thumb Code   318  measure.o(.text.wait_temp_equi)
-    wait_us                                  0x08005a49   Thumb Code    38  timer.o(.text.wait_us)
-    _btod_d2e                                0x08005a6f   Thumb Code    62  btod.o(CL$$btod_d2e)
-    _d2e_denorm_low                          0x08005aad   Thumb Code    70  btod.o(CL$$btod_d2e_denorm_low)
-    _d2e_norm_op1                            0x08005af3   Thumb Code    96  btod.o(CL$$btod_d2e_norm_op1)
-    __btod_div_common                        0x08005b55   Thumb Code   696  btod.o(CL$$btod_div_common)
-    _e2d                                     0x08005e8d   Thumb Code   122  btod.o(CL$$btod_e2d)
-    _e2e                                     0x08005f11   Thumb Code   220  btod.o(CL$$btod_e2e)
-    _btod_ediv                               0x08005fed   Thumb Code    42  btod.o(CL$$btod_ediv)
-    _btod_edivd                              0x08006017   Thumb Code    42  btod.o(CL$$btod_edivd)
-    _btod_emul                               0x08006041   Thumb Code    42  btod.o(CL$$btod_emul)
-    _btod_emuld                              0x0800606b   Thumb Code    42  btod.o(CL$$btod_emuld)
-    __btod_mult_common                       0x08006095   Thumb Code   580  btod.o(CL$$btod_mult_common)
-    __ARM_fpclassify                         0x080062d9   Thumb Code    40  fpclassify.o(i.__ARM_fpclassify)
-    __mathlib_dbl_overflow                   0x08006301   Thumb Code    14  dunder.o(i.__mathlib_dbl_overflow)
-    __mathlib_dbl_underflow                  0x08006311   Thumb Code    10  dunder.o(i.__mathlib_dbl_underflow)
-    __mathlib_narrow                         0x08006321   Thumb Code    16  narrow.o(i.__mathlib_narrow)
-    __mathlib_tofloat                        0x08006331   Thumb Code   184  narrow.o(i.__mathlib_tofloat)
-    __support_ldexp                          0x080063ed   Thumb Code    22  ldexp.o(i.__support_ldexp)
-    _is_digit                                0x08006403   Thumb Code    14  __printf_wp.o(i._is_digit)
-    atof                                     0x08006411   Thumb Code    44  atof.o(i.atof)
-    frexp                                    0x0800643d   Thumb Code    80  frexp.o(i.frexp)
-    ldexp                                    0x08006495   Thumb Code   116  ldexp.o(i.ldexp)
-    _get_lc_ctype                            0x08006509   Thumb Code    44  lc_ctype_c.o(locale$$code)
-    _get_lc_numeric                          0x08006535   Thumb Code    44  lc_numeric_c.o(locale$$code)
-    __aeabi_d2f                              0x08006561   Thumb Code     0  d2f.o(x$fpl$d2f)
-    _d2f                                     0x08006561   Thumb Code    98  d2f.o(x$fpl$d2f)
-    __fpl_dcheck_NaN1                        0x080065c5   Thumb Code    10  dcheck1.o(x$fpl$dcheck1)
-    __fpl_dcmp_Inf                           0x080065d5   Thumb Code    24  dcmpi.o(x$fpl$dcmpinf)
-    __aeabi_cdcmpeq                          0x080065ed   Thumb Code     0  deqf.o(x$fpl$deqf)
-    _dcmpeq                                  0x080065ed   Thumb Code   120  deqf.o(x$fpl$deqf)
-    __aeabi_cdcmple                          0x08006665   Thumb Code     0  dleqf.o(x$fpl$dleqf)
-    _dcmple                                  0x08006665   Thumb Code   120  dleqf.o(x$fpl$dleqf)
-    __fpl_dcmple_InfNaN                      0x080066c7   Thumb Code     0  dleqf.o(x$fpl$dleqf)
-    __fpl_dnaninf                            0x080066dd   Thumb Code   156  dnaninf.o(x$fpl$dnaninf)
-    __fpl_dretinf                            0x08006779   Thumb Code    12  dretinf.o(x$fpl$dretinf)
-    __aeabi_cdrcmple                         0x08006785   Thumb Code     0  drleqf.o(x$fpl$drleqf)
-    _drcmple                                 0x08006785   Thumb Code   108  drleqf.o(x$fpl$drleqf)
-    __aeabi_f2d                              0x080067f1   Thumb Code     0  f2d.o(x$fpl$f2d)
-    _f2d                                     0x080067f1   Thumb Code    86  f2d.o(x$fpl$f2d)
-    __aeabi_fadd                             0x08006849   Thumb Code     0  faddsub_clz.o(x$fpl$fadd)
-    _fadd                                    0x08006849   Thumb Code   196  faddsub_clz.o(x$fpl$fadd)
-    __aeabi_fcmpeq                           0x0800690d   Thumb Code     0  fcmp.o(x$fpl$fcmp)
-    _feq                                     0x0800690d   Thumb Code    14  fcmp.o(x$fpl$fcmp)
-    _fneq                                    0x0800691b   Thumb Code    14  fcmp.o(x$fpl$fcmp)
-    __aeabi_fcmpgt                           0x08006929   Thumb Code     0  fcmp.o(x$fpl$fcmp)
-    _fgr                                     0x08006929   Thumb Code    14  fcmp.o(x$fpl$fcmp)
-    __aeabi_fcmpge                           0x08006937   Thumb Code     0  fcmp.o(x$fpl$fcmp)
-    _fgeq                                    0x08006937   Thumb Code    14  fcmp.o(x$fpl$fcmp)
-    __aeabi_fcmple                           0x08006945   Thumb Code     0  fcmp.o(x$fpl$fcmp)
-    _fleq                                    0x08006945   Thumb Code    14  fcmp.o(x$fpl$fcmp)
-    __aeabi_fcmplt                           0x08006953   Thumb Code     0  fcmp.o(x$fpl$fcmp)
-    _fls                                     0x08006953   Thumb Code    14  fcmp.o(x$fpl$fcmp)
-    __fpl_fcmp_Inf                           0x08006961   Thumb Code    24  fcmpi.o(x$fpl$fcmpinf)
-    __aeabi_fdiv                             0x08006979   Thumb Code     0  fdiv.o(x$fpl$fdiv)
-    _fdiv                                    0x08006979   Thumb Code   384  fdiv.o(x$fpl$fdiv)
-    __aeabi_cfcmpeq                          0x08006afd   Thumb Code     0  feqf.o(x$fpl$feqf)
-    _fcmpeq                                  0x08006afd   Thumb Code   104  feqf.o(x$fpl$feqf)
-    __aeabi_f2iz                             0x08006b65   Thumb Code     0  ffix.o(x$fpl$ffix)
-    _ffix                                    0x08006b65   Thumb Code    54  ffix.o(x$fpl$ffix)
-    __aeabi_f2uiz                            0x08006b9d   Thumb Code     0  ffixu.o(x$fpl$ffixu)
-    _ffixu                                   0x08006b9d   Thumb Code    62  ffixu.o(x$fpl$ffixu)
-    __aeabi_i2f                              0x08006bdd   Thumb Code     0  fflt_clz.o(x$fpl$fflt)
-    _fflt                                    0x08006bdd   Thumb Code    48  fflt_clz.o(x$fpl$fflt)
-    __aeabi_ui2f                             0x08006c0d   Thumb Code     0  fflt_clz.o(x$fpl$ffltu)
-    _ffltu                                   0x08006c0d   Thumb Code    38  fflt_clz.o(x$fpl$ffltu)
-    _fcmpge                                  0x08006c35   Thumb Code   104  fgeqf.o(x$fpl$fgeqf)
-    __aeabi_cfcmple                          0x08006c9d   Thumb Code     0  fleqf.o(x$fpl$fleqf)
-    _fcmple                                  0x08006c9d   Thumb Code   104  fleqf.o(x$fpl$fleqf)
-    __fpl_fcmple_InfNaN                      0x08006cef   Thumb Code     0  fleqf.o(x$fpl$fleqf)
-    __aeabi_fmul                             0x08006d05   Thumb Code     0  fmul.o(x$fpl$fmul)
-    _fmul                                    0x08006d05   Thumb Code   258  fmul.o(x$fpl$fmul)
-    __fpl_fnaninf                            0x08006e07   Thumb Code   140  fnaninf.o(x$fpl$fnaninf)
-    __fpl_fretinf                            0x08006e93   Thumb Code    10  fretinf.o(x$fpl$fretinf)
-    __aeabi_fsub                             0x08006e9d   Thumb Code     0  faddsub_clz.o(x$fpl$fsub)
-    _fsub                                    0x08006e9d   Thumb Code   234  faddsub_clz.o(x$fpl$fsub)
-    __ieee_status                            0x08006f87   Thumb Code     6  istatus.o(x$fpl$ieeestatus)
-    _printf_fp_dec                           0x08006f8d   Thumb Code     4  printf1.o(x$fpl$printf1)
-    _printf_fp_hex                           0x08006f91   Thumb Code     4  printf2.o(x$fpl$printf2)
-    __fpl_return_NaN                         0x08006f95   Thumb Code   100  retnan.o(x$fpl$retnan)
-    __ARM_scalbn                             0x08006ff9   Thumb Code    92  scalbn.o(x$fpl$scalbn)
-    _scanf_real                              0x08007055   Thumb Code     4  scanf1.o(x$fpl$scanf1)
-    _scanf_hex_real                          0x08007059   Thumb Code     4  scanf2.o(x$fpl$scanf2)
-    _scanf_infnan                            0x0800705d   Thumb Code     4  scanf2.o(x$fpl$scanf2)
-    __fpl_cmpreturn                          0x08007061   Thumb Code    48  trapv.o(x$fpl$trapveneer)
-    __I$use$fp                               0x08007090   Number         0  usenofp.o(x$fpl$usenofp)
-    Region$$Table$$Base                      0x08007818   Number         0  anon$$obj.o(Region$$Table)
-    Region$$Table$$Limit                     0x08007838   Number         0  anon$$obj.o(Region$$Table)
-    __aeabi_HUGE_VAL                         0x08007838   Data           0  fpconst.o(c$$dinf)
-    __aeabi_HUGE_VALL                        0x08007838   Data           0  fpconst.o(c$$dinf)
-    __aeabi_INFINITY                         0x08007838   Data           0  fpconst.o(c$$dinf)
-    __dInf                                   0x08007838   Data           0  fpconst.o(c$$dinf)
-    __huge_val                               0x08007838   Data           0  fpconst.o(c$$dinf)
-    __dbl_max                                0x08007840   Data           0  fpconst.o(c$$dmax)
-    __ctype                                  0x08007855   Data           0  lc_ctype_c.o(locale$$data)
+    init_all                                 0x08003e09   Thumb Code   210  main.o(.text.init_all)
+    main                                     0x08003edd   Thumb Code   328  main.o(.text.main)
+    measure_prepare                          0x08004025   Thumb Code    82  settings.o(.text.measure_prepare)
+    millis                                   0x08004079   Thumb Code    12  timer.o(.text.millis)
+    ow_delay_us                              0x08004679   Thumb Code    56  timer.o(.text.ow_delay_us)
+    ow_read_byte                             0x08004765   Thumb Code    68  temp.o(.text.ow_read_byte)
+    ow_timer_init                            0x080047fd   Thumb Code    66  timer.o(.text.ow_timer_init)
+    ow_write_byte                            0x08004889   Thumb Code    62  temp.o(.text.ow_write_byte)
+    reset_GND_Relai                          0x080048c9   Thumb Code    34  relai.o(.text.reset_GND_Relai)
+    send_measure_buffer                      0x080048ed   Thumb Code   114  send_data.o(.text.send_measure_buffer)
+    send_measure_header                      0x08004961   Thumb Code   152  send_data.o(.text.send_measure_header)
+    set_GND_Relai                            0x080049f9   Thumb Code    34  relai.o(.text.set_GND_Relai)
+    set_range_100k                           0x08004b69   Thumb Code    44  relai.o(.text.set_range_100k)
+    set_range_10meg                          0x08004b95   Thumb Code    48  relai.o(.text.set_range_10meg)
+    set_up_uart1                             0x08004bc5   Thumb Code   154  uart.o(.text.set_up_uart1)
+    spi1_init                                0x08004c61   Thumb Code   118  spi.o(.text.spi1_init)
+    spi1_mode                                0x08004cd9   Thumb Code   142  spi.o(.text.spi1_mode)
+    spi1_rx_dma_init                         0x08004d69   Thumb Code    96  dma.o(.text.spi1_rx_dma_init)
+    spi1_set_baud                            0x08004dc9   Thumb Code    84  spi.o(.text.spi1_set_baud)
+    spi1_transfer16                          0x08004e1d   Thumb Code    64  spi.o(.text.spi1_transfer16)
+    spi1_transfer8                           0x08004e5d   Thumb Code   106  spi.o(.text.spi1_transfer8)
+    spi1_tx_dma                              0x08004ec9   Thumb Code    72  dma.o(.text.spi1_tx_dma)
+    spi1_tx_dma_init                         0x08004f11   Thumb Code    96  dma.o(.text.spi1_tx_dma_init)
+    stress                                   0x08004f71   Thumb Code   270  measure.o(.text.stress)
+    systick_init                             0x08005111   Thumb Code    32  timer.o(.text.systick_init)
+    tim3_init                                0x08005131   Thumb Code    70  timer.o(.text.tim3_init)
+    tim3_set_period                          0x08005179   Thumb Code   154  timer.o(.text.tim3_set_period)
+    tim3_start                               0x08005215   Thumb Code    52  timer.o(.text.tim3_start)
+    tim3_stop                                0x08005249   Thumb Code    18  timer.o(.text.tim3_stop)
+    tim3_wait                                0x0800525d   Thumb Code    76  timer.o(.text.tim3_wait)
+    transient                                0x080052a9   Thumb Code   388  measure.o(.text.transient)
+    uart1_Rx_Interupt                        0x080056d5   Thumb Code    56  uart.o(.text.uart1_Rx_Interupt)
+    uart1_set_baud                           0x0800570d   Thumb Code    42  uart.o(.text.uart1_set_baud)
+    uart1_tx_dma_busy                        0x08005739   Thumb Code    48  uart.o(.text.uart1_tx_dma_busy)
+    uart1_tx_dma_init                        0x08005769   Thumb Code    66  uart.o(.text.uart1_tx_dma_init)
+    uart1_tx_dma_start                       0x080057ad   Thumb Code    68  uart.o(.text.uart1_tx_dma_start)
+    uart1_tx_dma_wait                        0x080057f1   Thumb Code    38  uart.o(.text.uart1_tx_dma_wait)
+    uart_get_string                          0x08005819   Thumb Code    54  uart.o(.text.uart_get_string)
+    uart_put_char                            0x08005851   Thumb Code    46  uart.o(.text.uart_put_char)
+    uart_put_string                          0x08005881   Thumb Code    34  uart.o(.text.uart_put_string)
+    uart_put_u32                             0x080058a5   Thumb Code   116  uart.o(.text.uart_put_u32)
+    uart_string_received                     0x08005919   Thumb Code    16  uart.o(.text.uart_string_received)
+    wait_ms                                  0x08005929   Thumb Code    40  timer.o(.text.wait_ms)
+    wait_temp_equi                           0x08005951   Thumb Code   318  measure.o(.text.wait_temp_equi)
+    wait_us                                  0x08005a91   Thumb Code    38  timer.o(.text.wait_us)
+    _btod_d2e                                0x08005ab7   Thumb Code    62  btod.o(CL$$btod_d2e)
+    _d2e_denorm_low                          0x08005af5   Thumb Code    70  btod.o(CL$$btod_d2e_denorm_low)
+    _d2e_norm_op1                            0x08005b3b   Thumb Code    96  btod.o(CL$$btod_d2e_norm_op1)
+    __btod_div_common                        0x08005b9d   Thumb Code   696  btod.o(CL$$btod_div_common)
+    _e2d                                     0x08005ed5   Thumb Code   122  btod.o(CL$$btod_e2d)
+    _e2e                                     0x08005f59   Thumb Code   220  btod.o(CL$$btod_e2e)
+    _btod_ediv                               0x08006035   Thumb Code    42  btod.o(CL$$btod_ediv)
+    _btod_edivd                              0x0800605f   Thumb Code    42  btod.o(CL$$btod_edivd)
+    _btod_emul                               0x08006089   Thumb Code    42  btod.o(CL$$btod_emul)
+    _btod_emuld                              0x080060b3   Thumb Code    42  btod.o(CL$$btod_emuld)
+    __btod_mult_common                       0x080060dd   Thumb Code   580  btod.o(CL$$btod_mult_common)
+    __ARM_fpclassify                         0x08006321   Thumb Code    40  fpclassify.o(i.__ARM_fpclassify)
+    __mathlib_dbl_overflow                   0x08006349   Thumb Code    14  dunder.o(i.__mathlib_dbl_overflow)
+    __mathlib_dbl_underflow                  0x08006359   Thumb Code    10  dunder.o(i.__mathlib_dbl_underflow)
+    __mathlib_narrow                         0x08006369   Thumb Code    16  narrow.o(i.__mathlib_narrow)
+    __mathlib_tofloat                        0x08006379   Thumb Code   184  narrow.o(i.__mathlib_tofloat)
+    __support_ldexp                          0x08006435   Thumb Code    22  ldexp.o(i.__support_ldexp)
+    _is_digit                                0x0800644b   Thumb Code    14  __printf_wp.o(i._is_digit)
+    atof                                     0x08006459   Thumb Code    44  atof.o(i.atof)
+    frexp                                    0x08006485   Thumb Code    80  frexp.o(i.frexp)
+    ldexp                                    0x080064dd   Thumb Code   116  ldexp.o(i.ldexp)
+    _get_lc_ctype                            0x08006551   Thumb Code    44  lc_ctype_c.o(locale$$code)
+    _get_lc_numeric                          0x0800657d   Thumb Code    44  lc_numeric_c.o(locale$$code)
+    __aeabi_d2f                              0x080065a9   Thumb Code     0  d2f.o(x$fpl$d2f)
+    _d2f                                     0x080065a9   Thumb Code    98  d2f.o(x$fpl$d2f)
+    __fpl_dcheck_NaN1                        0x0800660d   Thumb Code    10  dcheck1.o(x$fpl$dcheck1)
+    __fpl_dcmp_Inf                           0x0800661d   Thumb Code    24  dcmpi.o(x$fpl$dcmpinf)
+    __aeabi_cdcmpeq                          0x08006635   Thumb Code     0  deqf.o(x$fpl$deqf)
+    _dcmpeq                                  0x08006635   Thumb Code   120  deqf.o(x$fpl$deqf)
+    __aeabi_cdcmple                          0x080066ad   Thumb Code     0  dleqf.o(x$fpl$dleqf)
+    _dcmple                                  0x080066ad   Thumb Code   120  dleqf.o(x$fpl$dleqf)
+    __fpl_dcmple_InfNaN                      0x0800670f   Thumb Code     0  dleqf.o(x$fpl$dleqf)
+    __fpl_dnaninf                            0x08006725   Thumb Code   156  dnaninf.o(x$fpl$dnaninf)
+    __fpl_dretinf                            0x080067c1   Thumb Code    12  dretinf.o(x$fpl$dretinf)
+    __aeabi_cdrcmple                         0x080067cd   Thumb Code     0  drleqf.o(x$fpl$drleqf)
+    _drcmple                                 0x080067cd   Thumb Code   108  drleqf.o(x$fpl$drleqf)
+    __aeabi_f2d                              0x08006839   Thumb Code     0  f2d.o(x$fpl$f2d)
+    _f2d                                     0x08006839   Thumb Code    86  f2d.o(x$fpl$f2d)
+    __aeabi_fadd                             0x08006891   Thumb Code     0  faddsub_clz.o(x$fpl$fadd)
+    _fadd                                    0x08006891   Thumb Code   196  faddsub_clz.o(x$fpl$fadd)
+    __aeabi_fcmpeq                           0x08006955   Thumb Code     0  fcmp.o(x$fpl$fcmp)
+    _feq                                     0x08006955   Thumb Code    14  fcmp.o(x$fpl$fcmp)
+    _fneq                                    0x08006963   Thumb Code    14  fcmp.o(x$fpl$fcmp)
+    __aeabi_fcmpgt                           0x08006971   Thumb Code     0  fcmp.o(x$fpl$fcmp)
+    _fgr                                     0x08006971   Thumb Code    14  fcmp.o(x$fpl$fcmp)
+    __aeabi_fcmpge                           0x0800697f   Thumb Code     0  fcmp.o(x$fpl$fcmp)
+    _fgeq                                    0x0800697f   Thumb Code    14  fcmp.o(x$fpl$fcmp)
+    __aeabi_fcmple                           0x0800698d   Thumb Code     0  fcmp.o(x$fpl$fcmp)
+    _fleq                                    0x0800698d   Thumb Code    14  fcmp.o(x$fpl$fcmp)
+    __aeabi_fcmplt                           0x0800699b   Thumb Code     0  fcmp.o(x$fpl$fcmp)
+    _fls                                     0x0800699b   Thumb Code    14  fcmp.o(x$fpl$fcmp)
+    __fpl_fcmp_Inf                           0x080069a9   Thumb Code    24  fcmpi.o(x$fpl$fcmpinf)
+    __aeabi_fdiv                             0x080069c1   Thumb Code     0  fdiv.o(x$fpl$fdiv)
+    _fdiv                                    0x080069c1   Thumb Code   384  fdiv.o(x$fpl$fdiv)
+    __aeabi_cfcmpeq                          0x08006b45   Thumb Code     0  feqf.o(x$fpl$feqf)
+    _fcmpeq                                  0x08006b45   Thumb Code   104  feqf.o(x$fpl$feqf)
+    __aeabi_f2iz                             0x08006bad   Thumb Code     0  ffix.o(x$fpl$ffix)
+    _ffix                                    0x08006bad   Thumb Code    54  ffix.o(x$fpl$ffix)
+    __aeabi_f2uiz                            0x08006be5   Thumb Code     0  ffixu.o(x$fpl$ffixu)
+    _ffixu                                   0x08006be5   Thumb Code    62  ffixu.o(x$fpl$ffixu)
+    __aeabi_i2f                              0x08006c25   Thumb Code     0  fflt_clz.o(x$fpl$fflt)
+    _fflt                                    0x08006c25   Thumb Code    48  fflt_clz.o(x$fpl$fflt)
+    __aeabi_ui2f                             0x08006c55   Thumb Code     0  fflt_clz.o(x$fpl$ffltu)
+    _ffltu                                   0x08006c55   Thumb Code    38  fflt_clz.o(x$fpl$ffltu)
+    _fcmpge                                  0x08006c7d   Thumb Code   104  fgeqf.o(x$fpl$fgeqf)
+    __aeabi_cfcmple                          0x08006ce5   Thumb Code     0  fleqf.o(x$fpl$fleqf)
+    _fcmple                                  0x08006ce5   Thumb Code   104  fleqf.o(x$fpl$fleqf)
+    __fpl_fcmple_InfNaN                      0x08006d37   Thumb Code     0  fleqf.o(x$fpl$fleqf)
+    __aeabi_fmul                             0x08006d4d   Thumb Code     0  fmul.o(x$fpl$fmul)
+    _fmul                                    0x08006d4d   Thumb Code   258  fmul.o(x$fpl$fmul)
+    __fpl_fnaninf                            0x08006e4f   Thumb Code   140  fnaninf.o(x$fpl$fnaninf)
+    __fpl_fretinf                            0x08006edb   Thumb Code    10  fretinf.o(x$fpl$fretinf)
+    __aeabi_fsub                             0x08006ee5   Thumb Code     0  faddsub_clz.o(x$fpl$fsub)
+    _fsub                                    0x08006ee5   Thumb Code   234  faddsub_clz.o(x$fpl$fsub)
+    __ieee_status                            0x08006fcf   Thumb Code     6  istatus.o(x$fpl$ieeestatus)
+    _printf_fp_dec                           0x08006fd5   Thumb Code     4  printf1.o(x$fpl$printf1)
+    _printf_fp_hex                           0x08006fd9   Thumb Code     4  printf2.o(x$fpl$printf2)
+    __fpl_return_NaN                         0x08006fdd   Thumb Code   100  retnan.o(x$fpl$retnan)
+    __ARM_scalbn                             0x08007041   Thumb Code    92  scalbn.o(x$fpl$scalbn)
+    _scanf_real                              0x0800709d   Thumb Code     4  scanf1.o(x$fpl$scanf1)
+    _scanf_hex_real                          0x080070a1   Thumb Code     4  scanf2.o(x$fpl$scanf2)
+    _scanf_infnan                            0x080070a5   Thumb Code     4  scanf2.o(x$fpl$scanf2)
+    __fpl_cmpreturn                          0x080070a9   Thumb Code    48  trapv.o(x$fpl$trapveneer)
+    __I$use$fp                               0x080070d8   Number         0  usenofp.o(x$fpl$usenofp)
+    Region$$Table$$Base                      0x08007860   Number         0  anon$$obj.o(Region$$Table)
+    Region$$Table$$Limit                     0x08007880   Number         0  anon$$obj.o(Region$$Table)
+    __aeabi_HUGE_VAL                         0x08007880   Data           0  fpconst.o(c$$dinf)
+    __aeabi_HUGE_VALL                        0x08007880   Data           0  fpconst.o(c$$dinf)
+    __aeabi_INFINITY                         0x08007880   Data           0  fpconst.o(c$$dinf)
+    __dInf                                   0x08007880   Data           0  fpconst.o(c$$dinf)
+    __huge_val                               0x08007880   Data           0  fpconst.o(c$$dinf)
+    __dbl_max                                0x08007888   Data           0  fpconst.o(c$$dmax)
+    __ctype                                  0x0800789d   Data           0  lc_ctype_c.o(locale$$data)
     SystemCoreClock                          0x20000000   Data           4  system_stm32f10x.o(.data.SystemCoreClock)
     __libspace_start                         0x20000008   Data          96  libspace.o(.bss)
     __temporary_stack_top$libspace           0x20000068   Data           0  libspace.o(.bss)
@@ -2174,9 +2176,9 @@ Memory Map of the image
 
   Image Entry point : 0x08000235
 
-  Load Region LR_1 (Base: 0x08000000, Size: 0x00007978, Max: 0xffffffff, ABSOLUTE)
+  Load Region LR_1 (Base: 0x08000000, Size: 0x000079c0, Max: 0xffffffff, ABSOLUTE)
 
-    Execution Region ER_RO (Exec base: 0x08000000, Load base: 0x08000000, Size: 0x00007974, Max: 0xffffffff, ABSOLUTE)
+    Execution Region ER_RO (Exec base: 0x08000000, Load base: 0x08000000, Size: 0x000079bc, Max: 0xffffffff, ABSOLUTE)
 
     Exec Addr    Load Addr    Size         Type   Attr      Idx    E Section Name        Object
 
@@ -2348,203 +2350,205 @@ Memory Map of the image
     0x08003c5a   0x08003c5a   0x00000002   PAD
     0x08003c5c   0x08003c5c   0x00000098   Code   RO          256    .text.get_temp      temp.o
     0x08003cf4   0x08003cf4   0x00000114   Code   RO          322    .text.idvg_sweep    measure.o
-    0x08003e08   0x08003e08   0x000000ce   Code   RO           65    .text.init_all      main.o
-    0x08003ed6   0x08003ed6   0x00000002   PAD
-    0x08003ed8   0x08003ed8   0x00000148   Code   RO           67    .text.main          main.o
-    0x08004020   0x08004020   0x00000052   Code   RO          350    .text.measure_prepare  settings.o
-    0x08004072   0x08004072   0x00000002   PAD
-    0x08004074   0x08004074   0x0000000c   Code   RO          210    .text.millis        timer.o
-    0x08004080   0x08004080   0x000000aa   Code   RO          302    .text.msm_calc_q24  measure.o
-    0x0800412a   0x0800412a   0x00000002   PAD
-    0x0800412c   0x0800412c   0x00000074   Code   RO          310    .text.msm_count_points  measure.o
-    0x080041a0   0x080041a0   0x00000286   Code   RO          306    .text.msm_measure   measure.o
-    0x08004426   0x08004426   0x00000002   PAD
-    0x08004428   0x08004428   0x0000004e   Code   RO          312    .text.msm_next_time  measure.o
-    0x08004476   0x08004476   0x00000002   PAD
-    0x08004478   0x08004478   0x00000042   Code   RO          314    .text.msm_read_on   measure.o
-    0x080044ba   0x080044ba   0x00000002   PAD
-    0x080044bc   0x080044bc   0x00000028   Code   RO          300    .text.msm_recovery_ms  measure.o
-    0x080044e4   0x080044e4   0x0000002c   Code   RO          304    .text.msm_stop_us   measure.o
-    0x08004510   0x08004510   0x00000088   Code   RO          320    .text.msm_tim_load  measure.o
-    0x08004598   0x08004598   0x00000090   Code   RO          316    .text.msm_tim_start  measure.o
-    0x08004628   0x08004628   0x0000004a   Code   RO          318    .text.msm_tim_wait  measure.o
-    0x08004672   0x08004672   0x00000002   PAD
-    0x08004674   0x08004674   0x00000038   Code   RO          214    .text.ow_delay_us   timer.o
-    0x080046ac   0x080046ac   0x00000032   Code   RO          262    .text.ow_in         temp.o
-    0x080046de   0x080046de   0x00000002   PAD
-    0x080046e0   0x080046e0   0x00000032   Code   RO          260    .text.ow_out        temp.o
-    0x08004712   0x08004712   0x00000002   PAD
-    0x08004714   0x08004714   0x0000004a   Code   RO          254    .text.ow_read_bit   temp.o
-    0x0800475e   0x0800475e   0x00000002   PAD
-    0x08004760   0x08004760   0x00000044   Code   RO          252    .text.ow_read_byte  temp.o
-    0x080047a4   0x080047a4   0x00000054   Code   RO          258    .text.ow_reset      temp.o
-    0x080047f8   0x080047f8   0x00000042   Code   RO          212    .text.ow_timer_init  timer.o
-    0x0800483a   0x0800483a   0x00000002   PAD
-    0x0800483c   0x0800483c   0x00000048   Code   RO          250    .text.ow_write_bit  temp.o
-    0x08004884   0x08004884   0x0000003e   Code   RO          248    .text.ow_write_byte  temp.o
-    0x080048c2   0x080048c2   0x00000002   PAD
-    0x080048c4   0x080048c4   0x00000022   Code   RO           88    .text.reset_GND_Relai  relai.o
-    0x080048e6   0x080048e6   0x00000002   PAD
-    0x080048e8   0x080048e8   0x00000072   Code   RO          336    .text.send_measure_buffer  send_data.o
-    0x0800495a   0x0800495a   0x00000002   PAD
-    0x0800495c   0x0800495c   0x00000098   Code   RO          334    .text.send_measure_header  send_data.o
-    0x080049f4   0x080049f4   0x00000022   Code   RO           86    .text.set_GND_Relai  relai.o
-    0x08004a16   0x08004a16   0x00000002   PAD
-    0x08004a18   0x08004a18   0x0000014a   Code   RO           69    .text.set_default_params  main.o
-    0x08004b62   0x08004b62   0x00000002   PAD
-    0x08004b64   0x08004b64   0x0000002c   Code   RO           84    .text.set_range_100k  relai.o
-    0x08004b90   0x08004b90   0x00000030   Code   RO           82    .text.set_range_10meg  relai.o
-    0x08004bc0   0x08004bc0   0x0000009a   Code   RO          131    .text.set_up_uart1  uart.o
-    0x08004c5a   0x08004c5a   0x00000002   PAD
-    0x08004c5c   0x08004c5c   0x00000076   Code   RO           98    .text.spi1_init     spi.o
-    0x08004cd2   0x08004cd2   0x00000002   PAD
-    0x08004cd4   0x08004cd4   0x0000008e   Code   RO          100    .text.spi1_mode     spi.o
-    0x08004d62   0x08004d62   0x00000002   PAD
-    0x08004d64   0x08004d64   0x00000060   Code   RO          233    .text.spi1_rx_dma_init  dma.o
-    0x08004dc4   0x08004dc4   0x00000054   Code   RO          102    .text.spi1_set_baud  spi.o
-    0x08004e18   0x08004e18   0x00000040   Code   RO          104    .text.spi1_transfer16  spi.o
-    0x08004e58   0x08004e58   0x0000006a   Code   RO          106    .text.spi1_transfer8  spi.o
-    0x08004ec2   0x08004ec2   0x00000002   PAD
-    0x08004ec4   0x08004ec4   0x00000048   Code   RO          239    .text.spi1_tx_dma   dma.o
-    0x08004f0c   0x08004f0c   0x00000060   Code   RO          237    .text.spi1_tx_dma_init  dma.o
-    0x08004f6c   0x08004f6c   0x0000010e   Code   RO          292    .text.stress        measure.o
-    0x0800507a   0x0800507a   0x00000002   PAD
-    0x0800507c   0x0800507c   0x0000003a   Code   RO          294    .text.stress_on     measure.o
-    0x080050b6   0x080050b6   0x00000002   PAD
-    0x080050b8   0x080050b8   0x00000054   Code   RO          296    .text.stress_wait_ms  measure.o
-    0x0800510c   0x0800510c   0x00000020   Code   RO          206    .text.systick_init  timer.o
-    0x0800512c   0x0800512c   0x00000046   Code   RO          194    .text.tim3_init     timer.o
-    0x08005172   0x08005172   0x00000002   PAD
-    0x08005174   0x08005174   0x0000009a   Code   RO          196    .text.tim3_set_period  timer.o
-    0x0800520e   0x0800520e   0x00000002   PAD
-    0x08005210   0x08005210   0x00000034   Code   RO          198    .text.tim3_start    timer.o
-    0x08005244   0x08005244   0x00000012   Code   RO          200    .text.tim3_stop     timer.o
-    0x08005256   0x08005256   0x00000002   PAD
-    0x08005258   0x08005258   0x0000004c   Code   RO          202    .text.tim3_wait     timer.o
-    0x080052a4   0x080052a4   0x00000184   Code   RO          284    .text.transient     measure.o
-    0x08005428   0x08005428   0x000002a6   Code   RO          286    .text.transient_stream  measure.o
-    0x080056ce   0x080056ce   0x00000002   PAD
-    0x080056d0   0x080056d0   0x00000038   Code   RO          133    .text.uart1_Rx_Interupt  uart.o
-    0x08005708   0x08005708   0x0000002a   Code   RO          139    .text.uart1_set_baud  uart.o
-    0x08005732   0x08005732   0x00000002   PAD
-    0x08005734   0x08005734   0x00000030   Code   RO          125    .text.uart1_tx_dma_busy  uart.o
-    0x08005764   0x08005764   0x00000044   Code   RO          127    .text.uart1_tx_dma_start  uart.o
-    0x080057a8   0x080057a8   0x00000026   Code   RO          129    .text.uart1_tx_dma_wait  uart.o
-    0x080057ce   0x080057ce   0x00000002   PAD
-    0x080057d0   0x080057d0   0x00000036   Code   RO          145    .text.uart_get_string  uart.o
-    0x08005806   0x08005806   0x00000002   PAD
-    0x08005808   0x08005808   0x0000002e   Code   RO          135    .text.uart_put_char  uart.o
-    0x08005836   0x08005836   0x00000002   PAD
-    0x08005838   0x08005838   0x00000022   Code   RO          137    .text.uart_put_string  uart.o
-    0x0800585a   0x0800585a   0x00000002   PAD
-    0x0800585c   0x0800585c   0x00000074   Code   RO          143    .text.uart_put_u32  uart.o
-    0x080058d0   0x080058d0   0x00000010   Code   RO          141    .text.uart_string_received  uart.o
-    0x080058e0   0x080058e0   0x00000028   Code   RO          178    .text.wait_ms       timer.o
-    0x08005908   0x08005908   0x0000013e   Code   RO          288    .text.wait_temp_equi  measure.o
-    0x08005a46   0x08005a46   0x00000002   PAD
-    0x08005a48   0x08005a48   0x00000026   Code   RO          180    .text.wait_us       timer.o
-    0x08005a6e   0x08005a6e   0x0000003e   Code   RO          650    CL$$btod_d2e        c_w.l(btod.o)
-    0x08005aac   0x08005aac   0x00000046   Code   RO          652    CL$$btod_d2e_denorm_low  c_w.l(btod.o)
-    0x08005af2   0x08005af2   0x00000060   Code   RO          651    CL$$btod_d2e_norm_op1  c_w.l(btod.o)
-    0x08005b52   0x08005b52   0x00000002   PAD
-    0x08005b54   0x08005b54   0x00000338   Code   RO          660    CL$$btod_div_common  c_w.l(btod.o)
-    0x08005e8c   0x08005e8c   0x00000084   Code   RO          658    CL$$btod_e2d        c_w.l(btod.o)
-    0x08005f10   0x08005f10   0x000000dc   Code   RO          657    CL$$btod_e2e        c_w.l(btod.o)
-    0x08005fec   0x08005fec   0x0000002a   Code   RO          654    CL$$btod_ediv       c_w.l(btod.o)
-    0x08006016   0x08006016   0x0000002a   Code   RO          656    CL$$btod_edivd      c_w.l(btod.o)
-    0x08006040   0x08006040   0x0000002a   Code   RO          653    CL$$btod_emul       c_w.l(btod.o)
-    0x0800606a   0x0800606a   0x0000002a   Code   RO          655    CL$$btod_emuld      c_w.l(btod.o)
-    0x08006094   0x08006094   0x00000244   Code   RO          659    CL$$btod_mult_common  c_w.l(btod.o)
-    0x080062d8   0x080062d8   0x00000028   Code   RO          731    i.__ARM_fpclassify  m_ws.l(fpclassify.o)
-    0x08006300   0x08006300   0x0000000e   Code   RO          849    i.__mathlib_dbl_overflow  m_ws.l(dunder.o)
-    0x0800630e   0x0800630e   0x00000002   PAD
-    0x08006310   0x08006310   0x00000010   Code   RO          851    i.__mathlib_dbl_underflow  m_ws.l(dunder.o)
-    0x08006320   0x08006320   0x00000010   Code   RO          758    i.__mathlib_narrow  m_ws.l(narrow.o)
-    0x08006330   0x08006330   0x000000bc   Code   RO          759    i.__mathlib_tofloat  m_ws.l(narrow.o)
-    0x080063ec   0x080063ec   0x00000016   Code   RO          813    i.__support_ldexp   m_ws.l(ldexp.o)
-    0x08006402   0x08006402   0x0000000e   Code   RO          518    i._is_digit         c_w.l(__printf_wp.o)
-    0x08006410   0x08006410   0x0000002c   Code   RO          447    i.atof              m_ws.l(atof.o)
-    0x0800643c   0x0800643c   0x00000058   Code   RO          786    i.frexp             m_ws.l(frexp.o)
-    0x08006494   0x08006494   0x00000074   Code   RO          814    i.ldexp             m_ws.l(ldexp.o)
-    0x08006508   0x08006508   0x0000002c   Code   RO          630    locale$$code        c_w.l(lc_ctype_c.o)
-    0x08006534   0x08006534   0x0000002c   Code   RO          633    locale$$code        c_w.l(lc_numeric_c.o)
-    0x08006560   0x08006560   0x00000062   Code   RO          402    x$fpl$d2f           fz_ws.l(d2f.o)
-    0x080065c2   0x080065c2   0x00000002   PAD
-    0x080065c4   0x080065c4   0x00000010   Code   RO          843    x$fpl$dcheck1       fz_ws.l(dcheck1.o)
-    0x080065d4   0x080065d4   0x00000018   Code   RO          806    x$fpl$dcmpinf       fz_ws.l(dcmpi.o)
-    0x080065ec   0x080065ec   0x00000078   Code   RO          781    x$fpl$deqf          fz_ws.l(deqf.o)
-    0x08006664   0x08006664   0x00000078   Code   RO          808    x$fpl$dleqf         fz_ws.l(dleqf.o)
-    0x080066dc   0x080066dc   0x0000009c   Code   RO          557    x$fpl$dnaninf       fz_ws.l(dnaninf.o)
-    0x08006778   0x08006778   0x0000000c   Code   RO          559    x$fpl$dretinf       fz_ws.l(dretinf.o)
-    0x08006784   0x08006784   0x0000006c   Code   RO          783    x$fpl$drleqf        fz_ws.l(drleqf.o)
-    0x080067f0   0x080067f0   0x00000056   Code   RO          416    x$fpl$f2d           fz_ws.l(f2d.o)
-    0x08006846   0x08006846   0x00000002   PAD
-    0x08006848   0x08006848   0x000000c4   Code   RO          418    x$fpl$fadd          fz_ws.l(faddsub_clz.o)
-    0x0800690c   0x0800690c   0x00000054   Code   RO          424    x$fpl$fcmp          fz_ws.l(fcmp.o)
-    0x08006960   0x08006960   0x00000018   Code   RO          635    x$fpl$fcmpinf       fz_ws.l(fcmpi.o)
-    0x08006978   0x08006978   0x00000184   Code   RO          427    x$fpl$fdiv          fz_ws.l(fdiv.o)
-    0x08006afc   0x08006afc   0x00000068   Code   RO          561    x$fpl$feqf          fz_ws.l(feqf.o)
-    0x08006b64   0x08006b64   0x00000036   Code   RO          430    x$fpl$ffix          fz_ws.l(ffix.o)
-    0x08006b9a   0x08006b9a   0x00000002   PAD
-    0x08006b9c   0x08006b9c   0x0000003e   Code   RO          434    x$fpl$ffixu         fz_ws.l(ffixu.o)
-    0x08006bda   0x08006bda   0x00000002   PAD
-    0x08006bdc   0x08006bdc   0x00000030   Code   RO          439    x$fpl$fflt          fz_ws.l(fflt_clz.o)
-    0x08006c0c   0x08006c0c   0x00000026   Code   RO          438    x$fpl$ffltu         fz_ws.l(fflt_clz.o)
-    0x08006c32   0x08006c32   0x00000002   PAD
-    0x08006c34   0x08006c34   0x00000068   Code   RO          563    x$fpl$fgeqf         fz_ws.l(fgeqf.o)
-    0x08006c9c   0x08006c9c   0x00000068   Code   RO          565    x$fpl$fleqf         fz_ws.l(fleqf.o)
-    0x08006d04   0x08006d04   0x00000102   Code   RO          444    x$fpl$fmul          fz_ws.l(fmul.o)
-    0x08006e06   0x08006e06   0x0000008c   Code   RO          567    x$fpl$fnaninf       fz_ws.l(fnaninf.o)
-    0x08006e92   0x08006e92   0x0000000a   Code   RO          569    x$fpl$fretinf       fz_ws.l(fretinf.o)
-    0x08006e9c   0x08006e9c   0x000000ea   Code   RO          420    x$fpl$fsub          fz_ws.l(faddsub_clz.o)
-    0x08006f86   0x08006f86   0x00000006   Code   RO          729    x$fpl$ieeestatus    fz_ws.l(istatus.o)
-    0x08006f8c   0x08006f8c   0x00000004   Code   RO          571    x$fpl$printf1       fz_ws.l(printf1.o)
-    0x08006f90   0x08006f90   0x00000004   Code   RO          573    x$fpl$printf2       fz_ws.l(printf2.o)
-    0x08006f94   0x08006f94   0x00000064   Code   RO          869    x$fpl$retnan        fz_ws.l(retnan.o)
-    0x08006ff8   0x08006ff8   0x0000005c   Code   RO          810    x$fpl$scalbn        fz_ws.l(scalbn.o)
-    0x08007054   0x08007054   0x00000004   Code   RO          637    x$fpl$scanf1        fz_ws.l(scanf1.o)
-    0x08007058   0x08007058   0x00000008   Code   RO          752    x$fpl$scanf2        fz_ws.l(scanf2.o)
-    0x08007060   0x08007060   0x00000030   Code   RO          877    x$fpl$trapveneer    fz_ws.l(trapv.o)
-    0x08007090   0x08007090   0x00000000   Code   RO          579    x$fpl$usenofp       fz_ws.l(usenofp.o)
-    0x08007090   0x08007090   0x00000008   Data   RO          477    .constdata          c_w.l(_printf_wctomb.o)
-    0x08007098   0x08007098   0x00000028   Data   RO          506    .constdata          c_w.l(_printf_hex_int_ll_ptr.o)
-    0x080070c0   0x080070c0   0x00000011   Data   RO          526    .constdata          c_w.l(__printf_flags_ss_wp.o)
-    0x080070d1   0x080070d1   0x00000026   Data   RO          614    .constdata          c_w.l(_printf_fp_hex.o)
-    0x080070f7   0x080070f7   0x00000001   PAD
-    0x080070f8   0x080070f8   0x00000094   Data   RO          648    .constdata          c_w.l(bigflt0.o)
-    0x0800718c   0x0800718c   0x00000005   Data   RO          149    .rodata.USART1_IRQHandler.abort_key  uart.o
-    0x08007191   0x08007191   0x0000000e   Data   RO           73    .rodata.str1.1      main.o
-    0x0800719f   0x0800719f   0x0000043e   Data   RO          273    .rodata.str1.1      command_decode.o
-    0x080075dd   0x080075dd   0x0000016e   Data   RO          325    .rodata.str1.1      measure.o
-    0x0800774b   0x0800774b   0x000000b7   Data   RO          339    .rodata.str1.1      send_data.o
-    0x08007802   0x08007802   0x00000002   PAD
-    0x08007804   0x08007804   0x00000014   Data   RO          340    .rodata.type_names  send_data.o
-    0x08007818   0x08007818   0x00000020   Data   RO          896    Region$$Table       anon$$obj.o
-    0x08007838   0x08007838   0x00000008   Data   RO          746    c$$dinf             fz_ws.l(fpconst.o)
-    0x08007840   0x08007840   0x00000008   Data   RO          749    c$$dmax             fz_ws.l(fpconst.o)
-    0x08007848   0x08007848   0x00000110   Data   RO          629    locale$$data        c_w.l(lc_ctype_c.o)
-    0x08007958   0x08007958   0x0000001c   Data   RO          632    locale$$data        c_w.l(lc_numeric_c.o)
+    0x08003e08   0x08003e08   0x000000d2   Code   RO           65    .text.init_all      main.o
+    0x08003eda   0x08003eda   0x00000002   PAD
+    0x08003edc   0x08003edc   0x00000148   Code   RO           67    .text.main          main.o
+    0x08004024   0x08004024   0x00000052   Code   RO          350    .text.measure_prepare  settings.o
+    0x08004076   0x08004076   0x00000002   PAD
+    0x08004078   0x08004078   0x0000000c   Code   RO          210    .text.millis        timer.o
+    0x08004084   0x08004084   0x000000aa   Code   RO          302    .text.msm_calc_q24  measure.o
+    0x0800412e   0x0800412e   0x00000002   PAD
+    0x08004130   0x08004130   0x00000074   Code   RO          310    .text.msm_count_points  measure.o
+    0x080041a4   0x080041a4   0x00000286   Code   RO          306    .text.msm_measure   measure.o
+    0x0800442a   0x0800442a   0x00000002   PAD
+    0x0800442c   0x0800442c   0x0000004e   Code   RO          312    .text.msm_next_time  measure.o
+    0x0800447a   0x0800447a   0x00000002   PAD
+    0x0800447c   0x0800447c   0x00000042   Code   RO          314    .text.msm_read_on   measure.o
+    0x080044be   0x080044be   0x00000002   PAD
+    0x080044c0   0x080044c0   0x00000028   Code   RO          300    .text.msm_recovery_ms  measure.o
+    0x080044e8   0x080044e8   0x0000002c   Code   RO          304    .text.msm_stop_us   measure.o
+    0x08004514   0x08004514   0x00000088   Code   RO          320    .text.msm_tim_load  measure.o
+    0x0800459c   0x0800459c   0x00000090   Code   RO          316    .text.msm_tim_start  measure.o
+    0x0800462c   0x0800462c   0x0000004a   Code   RO          318    .text.msm_tim_wait  measure.o
+    0x08004676   0x08004676   0x00000002   PAD
+    0x08004678   0x08004678   0x00000038   Code   RO          214    .text.ow_delay_us   timer.o
+    0x080046b0   0x080046b0   0x00000032   Code   RO          262    .text.ow_in         temp.o
+    0x080046e2   0x080046e2   0x00000002   PAD
+    0x080046e4   0x080046e4   0x00000032   Code   RO          260    .text.ow_out        temp.o
+    0x08004716   0x08004716   0x00000002   PAD
+    0x08004718   0x08004718   0x0000004a   Code   RO          254    .text.ow_read_bit   temp.o
+    0x08004762   0x08004762   0x00000002   PAD
+    0x08004764   0x08004764   0x00000044   Code   RO          252    .text.ow_read_byte  temp.o
+    0x080047a8   0x080047a8   0x00000054   Code   RO          258    .text.ow_reset      temp.o
+    0x080047fc   0x080047fc   0x00000042   Code   RO          212    .text.ow_timer_init  timer.o
+    0x0800483e   0x0800483e   0x00000002   PAD
+    0x08004840   0x08004840   0x00000048   Code   RO          250    .text.ow_write_bit  temp.o
+    0x08004888   0x08004888   0x0000003e   Code   RO          248    .text.ow_write_byte  temp.o
+    0x080048c6   0x080048c6   0x00000002   PAD
+    0x080048c8   0x080048c8   0x00000022   Code   RO           88    .text.reset_GND_Relai  relai.o
+    0x080048ea   0x080048ea   0x00000002   PAD
+    0x080048ec   0x080048ec   0x00000072   Code   RO          336    .text.send_measure_buffer  send_data.o
+    0x0800495e   0x0800495e   0x00000002   PAD
+    0x08004960   0x08004960   0x00000098   Code   RO          334    .text.send_measure_header  send_data.o
+    0x080049f8   0x080049f8   0x00000022   Code   RO           86    .text.set_GND_Relai  relai.o
+    0x08004a1a   0x08004a1a   0x00000002   PAD
+    0x08004a1c   0x08004a1c   0x0000014a   Code   RO           69    .text.set_default_params  main.o
+    0x08004b66   0x08004b66   0x00000002   PAD
+    0x08004b68   0x08004b68   0x0000002c   Code   RO           84    .text.set_range_100k  relai.o
+    0x08004b94   0x08004b94   0x00000030   Code   RO           82    .text.set_range_10meg  relai.o
+    0x08004bc4   0x08004bc4   0x0000009a   Code   RO          131    .text.set_up_uart1  uart.o
+    0x08004c5e   0x08004c5e   0x00000002   PAD
+    0x08004c60   0x08004c60   0x00000076   Code   RO           98    .text.spi1_init     spi.o
+    0x08004cd6   0x08004cd6   0x00000002   PAD
+    0x08004cd8   0x08004cd8   0x0000008e   Code   RO          100    .text.spi1_mode     spi.o
+    0x08004d66   0x08004d66   0x00000002   PAD
+    0x08004d68   0x08004d68   0x00000060   Code   RO          233    .text.spi1_rx_dma_init  dma.o
+    0x08004dc8   0x08004dc8   0x00000054   Code   RO          102    .text.spi1_set_baud  spi.o
+    0x08004e1c   0x08004e1c   0x00000040   Code   RO          104    .text.spi1_transfer16  spi.o
+    0x08004e5c   0x08004e5c   0x0000006a   Code   RO          106    .text.spi1_transfer8  spi.o
+    0x08004ec6   0x08004ec6   0x00000002   PAD
+    0x08004ec8   0x08004ec8   0x00000048   Code   RO          239    .text.spi1_tx_dma   dma.o
+    0x08004f10   0x08004f10   0x00000060   Code   RO          237    .text.spi1_tx_dma_init  dma.o
+    0x08004f70   0x08004f70   0x0000010e   Code   RO          292    .text.stress        measure.o
+    0x0800507e   0x0800507e   0x00000002   PAD
+    0x08005080   0x08005080   0x0000003a   Code   RO          294    .text.stress_on     measure.o
+    0x080050ba   0x080050ba   0x00000002   PAD
+    0x080050bc   0x080050bc   0x00000054   Code   RO          296    .text.stress_wait_ms  measure.o
+    0x08005110   0x08005110   0x00000020   Code   RO          206    .text.systick_init  timer.o
+    0x08005130   0x08005130   0x00000046   Code   RO          194    .text.tim3_init     timer.o
+    0x08005176   0x08005176   0x00000002   PAD
+    0x08005178   0x08005178   0x0000009a   Code   RO          196    .text.tim3_set_period  timer.o
+    0x08005212   0x08005212   0x00000002   PAD
+    0x08005214   0x08005214   0x00000034   Code   RO          198    .text.tim3_start    timer.o
+    0x08005248   0x08005248   0x00000012   Code   RO          200    .text.tim3_stop     timer.o
+    0x0800525a   0x0800525a   0x00000002   PAD
+    0x0800525c   0x0800525c   0x0000004c   Code   RO          202    .text.tim3_wait     timer.o
+    0x080052a8   0x080052a8   0x00000184   Code   RO          284    .text.transient     measure.o
+    0x0800542c   0x0800542c   0x000002a6   Code   RO          286    .text.transient_stream  measure.o
+    0x080056d2   0x080056d2   0x00000002   PAD
+    0x080056d4   0x080056d4   0x00000038   Code   RO          133    .text.uart1_Rx_Interupt  uart.o
+    0x0800570c   0x0800570c   0x0000002a   Code   RO          139    .text.uart1_set_baud  uart.o
+    0x08005736   0x08005736   0x00000002   PAD
+    0x08005738   0x08005738   0x00000030   Code   RO          125    .text.uart1_tx_dma_busy  uart.o
+    0x08005768   0x08005768   0x00000042   Code   RO          123    .text.uart1_tx_dma_init  uart.o
+    0x080057aa   0x080057aa   0x00000002   PAD
+    0x080057ac   0x080057ac   0x00000044   Code   RO          127    .text.uart1_tx_dma_start  uart.o
+    0x080057f0   0x080057f0   0x00000026   Code   RO          129    .text.uart1_tx_dma_wait  uart.o
+    0x08005816   0x08005816   0x00000002   PAD
+    0x08005818   0x08005818   0x00000036   Code   RO          145    .text.uart_get_string  uart.o
+    0x0800584e   0x0800584e   0x00000002   PAD
+    0x08005850   0x08005850   0x0000002e   Code   RO          135    .text.uart_put_char  uart.o
+    0x0800587e   0x0800587e   0x00000002   PAD
+    0x08005880   0x08005880   0x00000022   Code   RO          137    .text.uart_put_string  uart.o
+    0x080058a2   0x080058a2   0x00000002   PAD
+    0x080058a4   0x080058a4   0x00000074   Code   RO          143    .text.uart_put_u32  uart.o
+    0x08005918   0x08005918   0x00000010   Code   RO          141    .text.uart_string_received  uart.o
+    0x08005928   0x08005928   0x00000028   Code   RO          178    .text.wait_ms       timer.o
+    0x08005950   0x08005950   0x0000013e   Code   RO          288    .text.wait_temp_equi  measure.o
+    0x08005a8e   0x08005a8e   0x00000002   PAD
+    0x08005a90   0x08005a90   0x00000026   Code   RO          180    .text.wait_us       timer.o
+    0x08005ab6   0x08005ab6   0x0000003e   Code   RO          650    CL$$btod_d2e        c_w.l(btod.o)
+    0x08005af4   0x08005af4   0x00000046   Code   RO          652    CL$$btod_d2e_denorm_low  c_w.l(btod.o)
+    0x08005b3a   0x08005b3a   0x00000060   Code   RO          651    CL$$btod_d2e_norm_op1  c_w.l(btod.o)
+    0x08005b9a   0x08005b9a   0x00000002   PAD
+    0x08005b9c   0x08005b9c   0x00000338   Code   RO          660    CL$$btod_div_common  c_w.l(btod.o)
+    0x08005ed4   0x08005ed4   0x00000084   Code   RO          658    CL$$btod_e2d        c_w.l(btod.o)
+    0x08005f58   0x08005f58   0x000000dc   Code   RO          657    CL$$btod_e2e        c_w.l(btod.o)
+    0x08006034   0x08006034   0x0000002a   Code   RO          654    CL$$btod_ediv       c_w.l(btod.o)
+    0x0800605e   0x0800605e   0x0000002a   Code   RO          656    CL$$btod_edivd      c_w.l(btod.o)
+    0x08006088   0x08006088   0x0000002a   Code   RO          653    CL$$btod_emul       c_w.l(btod.o)
+    0x080060b2   0x080060b2   0x0000002a   Code   RO          655    CL$$btod_emuld      c_w.l(btod.o)
+    0x080060dc   0x080060dc   0x00000244   Code   RO          659    CL$$btod_mult_common  c_w.l(btod.o)
+    0x08006320   0x08006320   0x00000028   Code   RO          731    i.__ARM_fpclassify  m_ws.l(fpclassify.o)
+    0x08006348   0x08006348   0x0000000e   Code   RO          849    i.__mathlib_dbl_overflow  m_ws.l(dunder.o)
+    0x08006356   0x08006356   0x00000002   PAD
+    0x08006358   0x08006358   0x00000010   Code   RO          851    i.__mathlib_dbl_underflow  m_ws.l(dunder.o)
+    0x08006368   0x08006368   0x00000010   Code   RO          758    i.__mathlib_narrow  m_ws.l(narrow.o)
+    0x08006378   0x08006378   0x000000bc   Code   RO          759    i.__mathlib_tofloat  m_ws.l(narrow.o)
+    0x08006434   0x08006434   0x00000016   Code   RO          813    i.__support_ldexp   m_ws.l(ldexp.o)
+    0x0800644a   0x0800644a   0x0000000e   Code   RO          518    i._is_digit         c_w.l(__printf_wp.o)
+    0x08006458   0x08006458   0x0000002c   Code   RO          447    i.atof              m_ws.l(atof.o)
+    0x08006484   0x08006484   0x00000058   Code   RO          786    i.frexp             m_ws.l(frexp.o)
+    0x080064dc   0x080064dc   0x00000074   Code   RO          814    i.ldexp             m_ws.l(ldexp.o)
+    0x08006550   0x08006550   0x0000002c   Code   RO          630    locale$$code        c_w.l(lc_ctype_c.o)
+    0x0800657c   0x0800657c   0x0000002c   Code   RO          633    locale$$code        c_w.l(lc_numeric_c.o)
+    0x080065a8   0x080065a8   0x00000062   Code   RO          402    x$fpl$d2f           fz_ws.l(d2f.o)
+    0x0800660a   0x0800660a   0x00000002   PAD
+    0x0800660c   0x0800660c   0x00000010   Code   RO          843    x$fpl$dcheck1       fz_ws.l(dcheck1.o)
+    0x0800661c   0x0800661c   0x00000018   Code   RO          806    x$fpl$dcmpinf       fz_ws.l(dcmpi.o)
+    0x08006634   0x08006634   0x00000078   Code   RO          781    x$fpl$deqf          fz_ws.l(deqf.o)
+    0x080066ac   0x080066ac   0x00000078   Code   RO          808    x$fpl$dleqf         fz_ws.l(dleqf.o)
+    0x08006724   0x08006724   0x0000009c   Code   RO          557    x$fpl$dnaninf       fz_ws.l(dnaninf.o)
+    0x080067c0   0x080067c0   0x0000000c   Code   RO          559    x$fpl$dretinf       fz_ws.l(dretinf.o)
+    0x080067cc   0x080067cc   0x0000006c   Code   RO          783    x$fpl$drleqf        fz_ws.l(drleqf.o)
+    0x08006838   0x08006838   0x00000056   Code   RO          416    x$fpl$f2d           fz_ws.l(f2d.o)
+    0x0800688e   0x0800688e   0x00000002   PAD
+    0x08006890   0x08006890   0x000000c4   Code   RO          418    x$fpl$fadd          fz_ws.l(faddsub_clz.o)
+    0x08006954   0x08006954   0x00000054   Code   RO          424    x$fpl$fcmp          fz_ws.l(fcmp.o)
+    0x080069a8   0x080069a8   0x00000018   Code   RO          635    x$fpl$fcmpinf       fz_ws.l(fcmpi.o)
+    0x080069c0   0x080069c0   0x00000184   Code   RO          427    x$fpl$fdiv          fz_ws.l(fdiv.o)
+    0x08006b44   0x08006b44   0x00000068   Code   RO          561    x$fpl$feqf          fz_ws.l(feqf.o)
+    0x08006bac   0x08006bac   0x00000036   Code   RO          430    x$fpl$ffix          fz_ws.l(ffix.o)
+    0x08006be2   0x08006be2   0x00000002   PAD
+    0x08006be4   0x08006be4   0x0000003e   Code   RO          434    x$fpl$ffixu         fz_ws.l(ffixu.o)
+    0x08006c22   0x08006c22   0x00000002   PAD
+    0x08006c24   0x08006c24   0x00000030   Code   RO          439    x$fpl$fflt          fz_ws.l(fflt_clz.o)
+    0x08006c54   0x08006c54   0x00000026   Code   RO          438    x$fpl$ffltu         fz_ws.l(fflt_clz.o)
+    0x08006c7a   0x08006c7a   0x00000002   PAD
+    0x08006c7c   0x08006c7c   0x00000068   Code   RO          563    x$fpl$fgeqf         fz_ws.l(fgeqf.o)
+    0x08006ce4   0x08006ce4   0x00000068   Code   RO          565    x$fpl$fleqf         fz_ws.l(fleqf.o)
+    0x08006d4c   0x08006d4c   0x00000102   Code   RO          444    x$fpl$fmul          fz_ws.l(fmul.o)
+    0x08006e4e   0x08006e4e   0x0000008c   Code   RO          567    x$fpl$fnaninf       fz_ws.l(fnaninf.o)
+    0x08006eda   0x08006eda   0x0000000a   Code   RO          569    x$fpl$fretinf       fz_ws.l(fretinf.o)
+    0x08006ee4   0x08006ee4   0x000000ea   Code   RO          420    x$fpl$fsub          fz_ws.l(faddsub_clz.o)
+    0x08006fce   0x08006fce   0x00000006   Code   RO          729    x$fpl$ieeestatus    fz_ws.l(istatus.o)
+    0x08006fd4   0x08006fd4   0x00000004   Code   RO          571    x$fpl$printf1       fz_ws.l(printf1.o)
+    0x08006fd8   0x08006fd8   0x00000004   Code   RO          573    x$fpl$printf2       fz_ws.l(printf2.o)
+    0x08006fdc   0x08006fdc   0x00000064   Code   RO          869    x$fpl$retnan        fz_ws.l(retnan.o)
+    0x08007040   0x08007040   0x0000005c   Code   RO          810    x$fpl$scalbn        fz_ws.l(scalbn.o)
+    0x0800709c   0x0800709c   0x00000004   Code   RO          637    x$fpl$scanf1        fz_ws.l(scanf1.o)
+    0x080070a0   0x080070a0   0x00000008   Code   RO          752    x$fpl$scanf2        fz_ws.l(scanf2.o)
+    0x080070a8   0x080070a8   0x00000030   Code   RO          877    x$fpl$trapveneer    fz_ws.l(trapv.o)
+    0x080070d8   0x080070d8   0x00000000   Code   RO          579    x$fpl$usenofp       fz_ws.l(usenofp.o)
+    0x080070d8   0x080070d8   0x00000008   Data   RO          477    .constdata          c_w.l(_printf_wctomb.o)
+    0x080070e0   0x080070e0   0x00000028   Data   RO          506    .constdata          c_w.l(_printf_hex_int_ll_ptr.o)
+    0x08007108   0x08007108   0x00000011   Data   RO          526    .constdata          c_w.l(__printf_flags_ss_wp.o)
+    0x08007119   0x08007119   0x00000026   Data   RO          614    .constdata          c_w.l(_printf_fp_hex.o)
+    0x0800713f   0x0800713f   0x00000001   PAD
+    0x08007140   0x08007140   0x00000094   Data   RO          648    .constdata          c_w.l(bigflt0.o)
+    0x080071d4   0x080071d4   0x00000005   Data   RO          149    .rodata.USART1_IRQHandler.abort_key  uart.o
+    0x080071d9   0x080071d9   0x0000000e   Data   RO           73    .rodata.str1.1      main.o
+    0x080071e7   0x080071e7   0x0000043e   Data   RO          273    .rodata.str1.1      command_decode.o
+    0x08007625   0x08007625   0x0000016e   Data   RO          325    .rodata.str1.1      measure.o
+    0x08007793   0x08007793   0x000000b7   Data   RO          339    .rodata.str1.1      send_data.o
+    0x0800784a   0x0800784a   0x00000002   PAD
+    0x0800784c   0x0800784c   0x00000014   Data   RO          340    .rodata.type_names  send_data.o
+    0x08007860   0x08007860   0x00000020   Data   RO          896    Region$$Table       anon$$obj.o
+    0x08007880   0x08007880   0x00000008   Data   RO          746    c$$dinf             fz_ws.l(fpconst.o)
+    0x08007888   0x08007888   0x00000008   Data   RO          749    c$$dmax             fz_ws.l(fpconst.o)
+    0x08007890   0x08007890   0x00000110   Data   RO          629    locale$$data        c_w.l(lc_ctype_c.o)
+    0x080079a0   0x080079a0   0x0000001c   Data   RO          632    locale$$data        c_w.l(lc_numeric_c.o)
 
 
-    Execution Region ER_RW (Exec base: 0x20000000, Load base: 0x08007974, Size: 0x00000004, Max: 0xffffffff, ABSOLUTE)
+    Execution Region ER_RW (Exec base: 0x20000000, Load base: 0x080079bc, Size: 0x00000004, Max: 0xffffffff, ABSOLUTE)
 
     Exec Addr    Load Addr    Size         Type   Attr      Idx    E Section Name        Object
 
-    0x20000000   0x08007974   0x00000004   Data   RW          376    .data.SystemCoreClock  system_stm32f10x.o
+    0x20000000   0x080079bc   0x00000004   Data   RW          376    .data.SystemCoreClock  system_stm32f10x.o
 
 
-    Execution Region ER_ZI (Exec base: 0x20000008, Load base: 0x08007978, Size: 0x00004730, Max: 0xffffffff, ABSOLUTE)
+    Execution Region ER_ZI (Exec base: 0x20000008, Load base: 0x080079c0, Size: 0x00004b30, Max: 0xffffffff, ABSOLUTE)
 
     Exec Addr    Load Addr    Size         Type   Attr      Idx    E Section Name        Object
 
     0x20000008        -       0x00000060   Zero   RW          581    .bss                c_w.l(libspace.o)
     0x20000068        -       0x00000001   Zero   RW          148    .bss.USART1_IRQHandler.abort_match  uart.o
     0x20000069        -       0x00000001   Zero   RW          147    .bss.abort_requested  uart.o
-    0x2000006a   0x08007978   0x00000002   PAD
+    0x2000006a   0x080079c0   0x00000002   PAD
     0x2000006c        -       0x000000ac   Zero   RW           72    .bss.main.measure   main.o
     0x20000118        -       0x00003e80   Zero   RW          324    .bss.mem            measure.o
     0x20003f98        -       0x00000004   Zero   RW          217    .bss.ms_ticks       timer.o
-    0x20003f9c   0x08007978   0x00000004   PAD
+    0x20003f9c   0x080079c0   0x00000004   PAD
     0x20003fa0        -       0x00000008   Zero   RW          326    .bss.msm_tim_rest   measure.o
     0x20003fa8        -       0x00000001   Zero   RW           90    .bss.range_100n     relai.o
     0x20003fa9        -       0x00000109   Zero   RW          338    .bss.send_measure_header.buf  send_data.o
@@ -2552,9 +2556,9 @@ Memory Map of the image
     0x200040b4        -       0x00000080   Zero   RW          151    .bss.uart_rx_buffer  uart.o
     0x20004134        -       0x00000001   Zero   RW          150    .bss.uart_rx_complete  uart.o
     0x20004135        -       0x00000001   Zero   RW          152    .bss.uart_rx_index  uart.o
-    0x20004136   0x08007978   0x00000002   PAD
+    0x20004136   0x080079c0   0x00000002   PAD
     0x20004138        -       0x00000200   Zero   RW          359    HEAP                startup_stm32f10x_md.o
-    0x20004338        -       0x00000400   Zero   RW          358    STACK               startup_stm32f10x_md.o
+    0x20004338        -       0x00000800   Zero   RW          358    STACK               startup_stm32f10x_md.o
 
 
 ==============================================================================
@@ -2564,28 +2568,28 @@ Image component sizes
 
       Code (inc. data)   RO Data    RW Data    ZI Data      Debug   Object Name
 
-       266          0          0          0          0       1714   ad5689.o
-        92          0          0          0          0       1050   ads8866.o
-      3416          0       1086          0          0       6710   command_decode.o
-       264          0          0          0          0       1970   dma.o
-       864          0         14          0        172       3922   main.o
-      5348          0        366          0      16008      13638   measure.o
-        90          0          0          0          0       1261   nvic.o
-       260          0          0          0          0       1182   pins.o
-       160          0          0          0          1        942   relai.o
-       266          0        203          0        265       1939   send_data.o
-       156          0          0          0          0       3077   settings.o
-       514          0          0          0          0       2747   spi.o
-        64         26        236          0       1536        900   startup_stm32f10x_md.o
-       400          0          0          4          0       2927   system_stm32f10x.o
-       612          0          0          0          0       2577   temp.o
-       916          0          0          0          6       6906   timer.o
-       984          0          5          0        132       5077   uart.o
+       266          0          0          0          0       1684   ad5689.o
+        92          0          0          0          0       1020   ads8866.o
+      3416          0       1086          0          0       6680   command_decode.o
+       264          0          0          0          0       1949   dma.o
+       868          0         14          0        172       3893   main.o
+      5348          0        366          0      16008      13617   measure.o
+        90          0          0          0          0       1240   nvic.o
+       260          0          0          0          0       1161   pins.o
+       160          0          0          0          1        912   relai.o
+       266          0        203          0        265       1909   send_data.o
+       156          0          0          0          0       3047   settings.o
+       514          0          0          0          0       2726   spi.o
+        64         26        236          0       2560        872   startup_stm32f10x_md.o
+       400          0          0          4          0       2915   system_stm32f10x.o
+       612          0          0          0          0       2556   temp.o
+       916          0          0          0          6       6894   timer.o
+      1050          0          5          0        132       5056   uart.o
 
     ----------------------------------------------------------------------
-     14758         26       1944          4      18128      58539   Object Totals
+     14830         26       1944          4      19152      58131   Object Totals
          0          0         32          0          0          0   (incl. Generated)
-        86          0          2          0          8          0   (incl. Padding)
+        88          0          2          0          8          0   (incl. Padding)
 
     ----------------------------------------------------------------------
 
@@ -2741,15 +2745,15 @@ Image component sizes
 
       Code (inc. data)   RO Data    RW Data    ZI Data      Debug   
 
-     28580        518       2512          4      18224      62015   Grand Totals
-     28580        518       2512          4      18224      62015   ELF Image Totals
-     28580        518       2512          4          0          0   ROM Totals
+     28652        518       2512          4      19248      61607   Grand Totals
+     28652        518       2512          4      19248      61607   ELF Image Totals
+     28652        518       2512          4          0          0   ROM Totals
 
 ==============================================================================
 
-    Total RO  Size (Code + RO Data)                31092 (  30.36kB)
-    Total RW  Size (RW Data + ZI Data)             18228 (  17.80kB)
-    Total ROM Size (Code + RO Data + RW Data)      31096 (  30.37kB)
+    Total RO  Size (Code + RO Data)                31164 (  30.43kB)
+    Total RW  Size (RW Data + ZI Data)             19252 (  18.80kB)
+    Total ROM Size (Code + RO Data + RW Data)      31168 (  30.44kB)
 
 ==============================================================================
 
